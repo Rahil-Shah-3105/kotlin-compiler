@@ -47,12 +47,14 @@ import java.time.format.DateTimeFormatter
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import kotlin.reflect.KClass
+import org.slf4j.LoggerFactory
 
 /**
  * [KaFirSessionProvider] keeps [KaFirSession]s in a cache, which are actively invalidated with their associated underlying
  * [LLFirSession][LLFirSession]s.
  */
 internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(project), Disposable {
+	private val log = LoggerFactory.getLogger(KaFirSessionProvider::class.java)
     /**
      * [KaFirSession]s must be weakly referenced to allow simultaneous garbage collection of an unused [KaFirSession] together with its
      * [LLFirSession][org.jetbrains.kotlin.analysis.low.level.api.fir.sessions.LLFirSession].
@@ -92,13 +94,17 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
     }
 
     private fun performCacheMaintenance() {
+		log.debug(">>> Entering performCacheMaintenance()")
         // This does NOT perform any invalidation, but rather removes cache entries for already garbage-collected sessions even when the
         // cache is not accessed for a while.
         cache.cleanUp()
+		log.debug("<<< Exiting performCacheMaintenance()")
     }
 
     override fun getAnalysisSession(useSiteElement: PsiElement): KaSession {
+		log.debug(">>> Entering getAnalysisSession(useSiteElement={})", useSiteElement)
         val module = KotlinProjectStructureProvider.getModule(project, useSiteElement, useSiteModule = null)
+		log.debug("<<< Exiting getAnalysisSession(useSiteElement={})", useSiteElement)
         return getAnalysisSession(module)
     }
 
@@ -131,26 +137,33 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
     }
 
     private fun createAnalysisSession(useSiteKtModule: KaModule): KaFirSession {
+		log.debug(">>> Entering createAnalysisSession(useSiteKtModule={})", useSiteKtModule)
         val resolutionFacade = useSiteKtModule.getResolutionFacade(project)
         val validityToken = tokenFactory.create(project, resolutionFacade.useSiteFirSession.createValidityTracker())
+		log.debug("<<< Exiting createAnalysisSession(useSiteKtModule={})", useSiteKtModule)
         return KaFirSession.createAnalysisSessionByResolutionFacade(resolutionFacade, validityToken)
     }
 
     private fun checkSessionValidity(session: KaFirSession) {
+		log.debug(">>> Entering checkSessionValidity(session={})", session)
         requireWithAttachment(session.token.isValid(), { "An analysis session acquired via `getAnalysisSession` must be valid." }) {
             withKaModuleEntry("module", session.useSiteModule)
             withEntry("firSessionIsValid", session.firSession.isValid.toString())
             withEntry("firSessionInvalidationInformation", session.firSession.invalidationInformation)
         }
+		log.debug("<<< Exiting checkSessionValidity(session={})", session)
     }
 
     override fun beforeEnteringAnalysis(session: KaSession, useSiteElement: PsiElement) {
+		log.debug(">>> Entering beforeEnteringAnalysis(session={},useSiteElement={})", session, useSiteElement)
         try {
             analysisSessionStatistics?.analyzeCallCounter?.add(1)
 
             super.beforeEnteringAnalysis(session, useSiteElement)
         } catch (e: Throwable) {
+			log.error("Exception in beforeEnteringAnalysis(session={},useSiteElement={}): {}", session, useSiteElement, e.message, e)
             cacheCleaner.exitAnalysis()
+		log.debug("<<< Exiting beforeEnteringAnalysis(session={},useSiteElement={})", session, useSiteElement)
             throw e
         }
     }
@@ -167,7 +180,9 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
     }
 
     override fun afterLeavingAnalysis(session: KaSession, useSiteElement: PsiElement) {
+		log.debug(">>> Entering afterLeavingAnalysis(session={},useSiteElement={})", session, useSiteElement)
         afterLeavingAnalysisImpl { super.afterLeavingAnalysis(session, useSiteElement) }
+		log.debug("<<< Exiting afterLeavingAnalysis(session={},useSiteElement={})", session, useSiteElement)
     }
 
     override fun afterLeavingAnalysis(session: KaSession, useSiteModule: KaModule) {
@@ -175,6 +190,7 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
     }
 
     private inline fun afterLeavingAnalysisImpl(superCall: () -> Unit) {
+		log.debug(">>> Entering afterLeavingAnalysisImpl(superCall={})", superCall)
         try {
             try {
                 superCall()
@@ -184,6 +200,7 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
         } finally {
             cacheCleaner.exitAnalysis()
         }
+		log.debug("<<< Exiting afterLeavingAnalysisImpl(superCall={})", superCall)
     }
 
     /**
@@ -194,12 +211,14 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
      * marks sessions invalid (and analyses in progress will be very surprised). [KaFirSession]s will also be invalidated during this step.
      */
     private fun handleLowMemoryEvent() {
+		log.debug(">>> Entering handleLowMemoryEvent()")
         performCacheMaintenance()
 
         // We have to log the session structure before all caches (including sessions) are cleaned.
         logSessionStructure()
 
         cacheCleaner.scheduleCleanup()
+		log.debug("<<< Exiting handleLowMemoryEvent()")
     }
 
     /**
@@ -212,6 +231,7 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
      */
     @OptIn(LLFirInternals::class)
     private fun logSessionStructure() {
+		log.debug(">>> Entering logSessionStructure()")
         if (!isSessionStructureLoggingEnabled) return
 
         val sessionCacheStorage = LLFirSessionCache.getInstance(project).storage
@@ -231,16 +251,23 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
                 analysisRoots = analysisSessions.map { it.firSession },
                 writer = writer,
             )
+			log.debug("logSessionStructure(): storage → {}", storage)
+			log.debug("logSessionStructure(): analysisRoots → {}", analysisRoots)
         }
+		log.debug("<<< Exiting logSessionStructure()")
     }
 
     override fun clearCaches() {
+		log.debug(">>> Entering clearCaches()")
         cache.invalidateAll()
+		log.debug("<<< Exiting clearCaches()")
     }
 
     override fun dispose() {
+		log.debug(">>> Entering dispose()")
         lowMemoryWatcher.stop()
         scheduledCacheMaintenance.cancel(false)
+		log.debug("<<< Exiting dispose()")
     }
 
     /**
@@ -253,17 +280,21 @@ internal class KaFirSessionProvider(project: Project) : KaBaseSessionProvider(pr
                 ?: error("Expected the analysis session provider to be a `${KaFirSessionProvider::class.simpleName}`.")
 
         override fun afterInvalidation(modules: Set<KaModule>) {
+			log.debug(">>> Entering afterInvalidation(modules={})", modules)
             val cache = analysisSessionProvider.cache
             modules.forEach { cache.invalidate(it) }
+			log.debug("<<< Exiting afterInvalidation(modules={})", modules)
         }
 
         override fun afterGlobalInvalidation() {
+			log.debug(">>> Entering afterGlobalInvalidation()")
             // Session invalidation events currently don't report whether library modules were included in the global invalidation. This is
             // by design to avoid iterating through the whole analysis session cache and to simplify the global session invalidation event.
             // Nevertheless, a `KaFirSession`'s validity is based on the underlying `LLFirSession`, so removed analysis sessions for
             // library modules might still be valid. This is not a problem, though, because analysis session caching is not required for
             // correctness, but rather a performance optimization.
             analysisSessionProvider.clearCaches()
+			log.debug("<<< Exiting afterGlobalInvalidation()")
         }
     }
 }
@@ -286,4 +317,6 @@ private fun KClass<out KaLifetimeToken>.handleLeavingAnalysisInWriteAction(proje
 private fun isAnalysisInWriteAction(lifetimeTokenIdentifier: KClass<out KaLifetimeToken>): Boolean =
     lifetimeTokenIdentifier == KotlinReadActionConfinementLifetimeToken::class &&
             KaAnalysisPermissionRegistry.getInstance().isAnalysisAllowedInWriteAction &&
+	log.debug(">>> Entering isAnalysisInWriteAction(lifetimeTokenIdentifier=<redacted>)")
+			log.debug("<<< Exiting isAnalysisInWriteAction(lifetimeTokenIdentifier=<redacted>)")
             ApplicationManager.getApplication().isWriteAccessAllowed

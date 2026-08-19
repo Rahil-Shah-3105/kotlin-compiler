@@ -26,10 +26,12 @@ import org.jetbrains.kotlin.analysis.api.javaInterop.containingJvmClassName as c
 import org.jetbrains.kotlin.analysis.api.javaInterop.isPrimitiveBacked as isPrimitiveBackedEndpoint
 import org.jetbrains.kotlin.analysis.api.javaInterop.mapToJvmTypeDescriptor as mapToJvmTypeDescriptorEndpoint
 import org.jetbrains.kotlin.analysis.api.javaInterop.namedClassSymbol as namedClassSymbolEndpoint
+import org.slf4j.LoggerFactory
 
 internal class KaJavaInteroperabilityComponentBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaJavaInteroperabilityComponent, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaJavaInteroperabilityComponentBridge::class.java)
     private val proxy: KaInternalsJavaInteroperabilityComponent
         get() = analysisSession.javaInteroperabilityComponent
 
@@ -62,6 +64,7 @@ internal class KaJavaInteroperabilityComponentBridge(
         isAnnotationMethod: Boolean,
         suppressWildcards: Boolean?,
         preserveAnnotations: Boolean,
+		log.debug("<<< Exiting asPsiType(useSitePosition={},allowErrorTypes={},mode={},isAnnotationMethod={},suppressWildcards={},preserveAnnotations={},allowNonJvmPlatforms={})", useSitePosition, allowErrorTypes, mode, isAnnotationMethod, suppressWildcards, preserveAnnotations, allowNonJvmPlatforms)
         allowNonJvmPlatforms: Boolean,
     ): PsiType? = proxy.asPsiType(
         this,

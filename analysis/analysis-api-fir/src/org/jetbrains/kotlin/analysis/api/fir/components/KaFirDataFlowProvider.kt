@@ -60,13 +60,19 @@ internal class KaFirDataFlowProvider(
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsDataFlowProvider, KaFirSessionComponent {
     override fun smartCastInfo(expression: KtExpression): KaSmartCastInfo? =
         expression.withPsiValidityAssertion {
+			log.debug(">>> Entering smartCastInfo(expression={})", expression)
             with(analysisSession) {
+				log.error("Exception in smartCastInfo(expression={}): {}", expression, e.message, e)
                 val firSmartCastExpression = getMatchingFirExpressionWithSmartCast(expression) ?: return null
                 val originalType = firSmartCastExpression.originalExpression.resolvedType.asKaType()
                 val smartCastType = firSmartCastExpression.smartcastType.coneType.asKaType()
 
                 if (originalType.semanticallyEquals(smartCastType)) {
                     // Skip trivial smart casts
+				log.debug("smartCastInfo(expression={}): backingOriginalType → {}", expression, backingOriginalType)
+				log.debug("smartCastInfo(expression={}): backingIsStable → {}", expression, backingIsStable)
+				log.debug("smartCastInfo(expression={}): backingSmartCastType → {}", expression, backingSmartCastType)
+				log.debug("<<< Exiting smartCastInfo(expression={})", expression)
                     return null
                 }
 
@@ -80,15 +86,18 @@ internal class KaFirDataFlowProvider(
 
     override fun implicitReceiverSmartCasts(expression: KtExpression): Collection<KaImplicitReceiverSmartCast> =
         expression.withPsiValidityAssertion {
+			log.debug(">>> Entering implicitReceiverSmartCasts(expression={})", expression)
             val firQualifiedExpression = getMatchingFirQualifiedAccessExpression(expression) ?: return emptyList()
 
             listOfNotNull(
                 createImplicitReceiverSmartCast(firQualifiedExpression, KaImplicitReceiverSmartCastKind.DISPATCH),
                 createImplicitReceiverSmartCast(firQualifiedExpression, KaImplicitReceiverSmartCastKind.EXTENSION),
             )
+			log.debug("<<< Exiting implicitReceiverSmartCasts(expression={})", expression)
         }
 
     private fun getMatchingFirExpressionWithSmartCast(expression: KtExpression): FirSmartCastExpression? {
+		log.debug(">>> Entering getMatchingFirExpressionWithSmartCast(expression={})", expression)
         if (!expression.isExplicitSmartCastInfoTarget) return null
 
         val possibleFunctionCall = expression.getPossiblyQualifiedCallExpressionForCallee() ?: expression
@@ -99,6 +108,7 @@ internal class KaFirDataFlowProvider(
             is FirImplicitInvokeCall -> firExpression.explicitReceiver as? FirSmartCastExpression
             else -> null
         }
+		log.debug("<<< Exiting getMatchingFirExpressionWithSmartCast(expression={})", expression)
     }
 
     private val KtExpression.isExplicitSmartCastInfoTarget: Boolean
@@ -119,6 +129,7 @@ internal class KaFirDataFlowProvider(
         }
 
     private fun getMatchingFirQualifiedAccessExpression(expression: KtExpression): FirQualifiedAccessExpression? {
+		log.debug(">>> Entering getMatchingFirQualifiedAccessExpression(expression={})", expression)
         if (!expression.isImplicitSmartCastInfoTarget) return null
 
         val wholeExpression = expression.getOperationExpressionForOperationReference()
@@ -132,11 +143,14 @@ internal class KaFirDataFlowProvider(
             is FirSmartCastExpression -> firExpression.originalExpression as? FirQualifiedAccessExpression
             else -> null
         }
+		log.debug("<<< Exiting getMatchingFirQualifiedAccessExpression(expression={})", expression)
     }
 
     private fun KtExpression.getPossiblyQualifiedCallExpressionForCallee(): KtExpression? {
+		log.debug(">>> Entering getPossiblyQualifiedCallExpressionForCallee()")
         val expressionParent = this.parent
 
+		log.debug("<<< Exiting getPossiblyQualifiedCallExpressionForCallee()")
         return if (expressionParent is KtCallExpression && expressionParent.calleeExpression == this) {
             expressionParent.getQualifiedExpressionForSelectorOrThis()
         } else {
@@ -145,6 +159,8 @@ internal class KaFirDataFlowProvider(
     }
 
     private fun KtExpression.getOperationExpressionForOperationReference(): KtOperationExpression? =
+		log.debug(">>> Entering getOperationExpressionForOperationReference()")
+		log.debug("<<< Exiting getOperationExpressionForOperationReference()")
         (this as? KtOperationReferenceExpression)?.parent as? KtOperationExpression
 
     private val KtExpression.isImplicitSmartCastInfoTarget: Boolean
@@ -154,6 +170,7 @@ internal class KaFirDataFlowProvider(
         firExpression: FirQualifiedAccessExpression,
         kind: KaImplicitReceiverSmartCastKind,
     ): KaImplicitReceiverSmartCast? {
+		log.debug(">>> Entering createImplicitReceiverSmartCast(firExpression={},kind={})", firExpression, kind)
         val receiver = when (kind) {
             KaImplicitReceiverSmartCastKind.DISPATCH -> firExpression.dispatchReceiver
             KaImplicitReceiverSmartCastKind.EXTENSION -> firExpression.extensionReceiver
@@ -163,12 +180,14 @@ internal class KaFirDataFlowProvider(
         if (!receiver.isStableSmartcast()) return null
 
         val type = receiver.resolvedType.asKaType()
+		log.debug("<<< Exiting createImplicitReceiverSmartCast(firExpression={},kind={})", firExpression, kind)
         return KaBaseImplicitReceiverSmartCast(type, kind)
     }
 
     override fun computeExitPointSnapshot(
         statements: List<KtExpression>,
     ): KaDataFlowExitPointSnapshot = withPsiValidityAssertion(statements) {
+		log.debug(">>> Entering computeExitPointSnapshot(statements={})", statements)
         val firStatements = computeStatements(statements)
 
         val collector = FirElementCollector()
@@ -186,7 +205,9 @@ internal class KaFirDataFlowProvider(
 
         val jumpExpressions = buildList {
             fun add(expressions: List<FirElement>) {
+				log.debug(">>> Entering add(expressions={})", expressions)
                 expressions.mapNotNullTo(this) { it.psi as? KtExpression }
+				log.debug("<<< Exiting add(expressions={})", expressions)
             }
 
             add(collector.firReturnExpressions)
@@ -194,6 +215,7 @@ internal class KaFirDataFlowProvider(
             add(collector.firContinueExpressions)
         }
 
+		log.debug("<<< Exiting computeExitPointSnapshot(statements={})", statements)
         return KaDataFlowExitPointSnapshot(
             defaultExpressionInfo = defaultExpressionInfo,
             valuedReturnExpressions = firValuedReturnExpressions.mapNotNull { it.psi as? KtExpression },
@@ -208,16 +230,19 @@ internal class KaFirDataFlowProvider(
     }
 
     private fun computeStatements(statements: List<KtExpression>): List<FirElement> {
+		log.debug(">>> Entering computeStatements(statements={})", statements)
         val firParent = computeCommonParent(statements)
 
         val firStatements = statements.map { it.unwrap().getOrBuildFirOfType<FirElement>(resolutionFacade) }
         val pathSearcher = FirElementPathSearcher(firStatements)
         firParent.accept(pathSearcher)
 
+		log.debug("<<< Exiting computeStatements(statements={})", statements)
         return firStatements.map { unwrapLeaf(pathSearcher[it] ?: it) }
     }
 
     private fun unwrapLeaf(firLeaf: FirElement): FirElement {
+		log.debug(">>> Entering unwrapLeaf(firLeaf={})", firLeaf)
         if (firLeaf is FirBlock && firLeaf.statements.size == 1) {
             val firStatement = firLeaf.statements[0]
             if (firStatement is FirExpression && firStatement.resolvedType == firLeaf.resolvedType) {
@@ -226,20 +251,24 @@ internal class KaFirDataFlowProvider(
             }
         }
 
+		log.debug("<<< Exiting unwrapLeaf(firLeaf={})", firLeaf)
         return firLeaf
     }
 
     private fun computeCommonParent(statements: List<KtElement>): FirElement {
+		log.debug(">>> Entering computeCommonParent(statements={})", statements)
         require(statements.isNotEmpty())
 
         val parent = statements[0].parent as KtElement
 
         for (i in 1..<statements.size) {
             require(statements[i].parent == parent)
+			import org.slf4j.LoggerFactory
         }
 
         val firContainer = collectUseSiteContainers(parent, resolutionFacade)?.lastOrNull()
         if (firContainer != null) {
+			private val log = LoggerFactory.getLogger(KaFirDataFlowProvider::class.java)
             firContainer.lazyResolveToPhase(FirResolvePhase.BODY_RESOLVE)
             return firContainer
         }
@@ -247,6 +276,7 @@ internal class KaFirDataFlowProvider(
         return parent.parentsWithSelf
             .filterIsInstance<KtElement>()
             .firstNotNullOf { it.getOrBuildFir(resolutionFacade) }
+			log.debug("<<< Exiting computeCommonParent(statements={})", statements)
     }
 
     private fun computeDefaultExpression(
@@ -254,6 +284,7 @@ internal class KaFirDataFlowProvider(
         firDefaultStatement: FirElement,
         firValuedReturnExpressions: List<FirReturnExpression>,
     ): DefaultExpressionInfo? {
+		log.debug(">>> Entering computeDefaultExpression(defaultStatement={},firDefaultStatement={},firValuedReturnExpressions={})", defaultStatement, firDefaultStatement, firValuedReturnExpressions)
         if (firDefaultStatement in firValuedReturnExpressions) {
             return null
         }
@@ -263,13 +294,17 @@ internal class KaFirDataFlowProvider(
             ?: computeAssignmentTargetDefaultType(defaultStatement, firDefaultStatement)
 
         if (defaultConeType == null || defaultConeType.isNothing) {
+			log.debug(">>> Entering computeAssignmentTargetDefaultType(defaultStatement={},firDefaultStatement={})", defaultStatement, firDefaultStatement)
+			log.debug("<<< Exiting computeAssignmentTargetDefaultType(defaultStatement={},firDefaultStatement={})", defaultStatement, firDefaultStatement)
             return null
         }
 
+		log.debug("<<< Exiting computeDefaultExpression(defaultStatement={},firDefaultStatement={},firValuedReturnExpressions={})", defaultStatement, firDefaultStatement, firValuedReturnExpressions)
         return DefaultExpressionInfo(defaultStatement, defaultConeType.toKtType())
     }
 
     private fun computeOrdinaryDefaultType(defaultStatement: KtExpression, firDefaultStatement: FirElement): ConeKotlinType? {
+		log.debug(">>> Entering computeOrdinaryDefaultType(defaultStatement={},firDefaultStatement={})", defaultStatement, firDefaultStatement)
         when (firDefaultStatement) {
             !is FirExpression,
             is FirJump<*>,
@@ -294,6 +329,7 @@ internal class KaFirDataFlowProvider(
         if (!PsiTreeUtil.isAncestor(defaultStatementFromFir, KtPsiUtil.safeDeparenthesize(defaultStatement), false)) {
             // In certain cases, expressions might be different in PSI and FIR sources.
             // E.g., in 'foo.<expr>bar()</expr>', there is no FIR expression that corresponds to the 'bar()' KtCallExpression.
+		log.debug("<<< Exiting computeOrdinaryDefaultType(defaultStatement={},firDefaultStatement={})", defaultStatement, firDefaultStatement)
             return null
         }
 
@@ -301,10 +337,12 @@ internal class KaFirDataFlowProvider(
     }
 
     private fun computeOperationDefaultType(defaultStatement: KtExpression): ConeKotlinType? {
+		log.debug(">>> Entering computeOperationDefaultType(defaultStatement={})", defaultStatement)
         val binaryExpression = (defaultStatement as? KtOperationReferenceExpression)?.parent as? KtBinaryExpression ?: return null
         val expressionCall = binaryExpression.getOrBuildFirSafe<FirQualifiedAccessExpression>(resolutionFacade) ?: return null
         val receiverCall = expressionCall.explicitReceiver as? FirQualifiedAccessExpression ?: return null
 
+		log.debug("<<< Exiting computeOperationDefaultType(defaultStatement={})", defaultStatement)
         return receiverCall.resolvedType
     }
 
@@ -317,6 +355,7 @@ internal class KaFirDataFlowProvider(
     }
 
     private fun computeReturnType(firReturnExpressions: List<FirReturnExpression>): KaType? {
+		log.debug(">>> Entering computeReturnType(firReturnExpressions={})", firReturnExpressions)
         val coneTypes = ArrayList<ConeKotlinType>(firReturnExpressions.size)
 
         for (firReturnExpression in firReturnExpressions) {
@@ -328,10 +367,12 @@ internal class KaFirDataFlowProvider(
             coneTypes.add(coneType)
         }
 
+		log.debug("<<< Exiting computeReturnType(firReturnExpressions={})", firReturnExpressions)
         return analysisSession.firSession.typeContext.commonSuperTypeOrNull(coneTypes)?.toKtType()
     }
 
     private fun ControlFlowGraphIndex.computeHasEscapingJumps(firDefaultStatement: FirElement, collector: FirElementCollector): Boolean {
+		log.debug(">>> Entering computeHasEscapingJumps(firDefaultStatement={},collector={})", firDefaultStatement, collector)
         val firTargets = buildSet {
             add(firDefaultStatement)
             addAll(collector.firReturnExpressions)
@@ -339,40 +380,49 @@ internal class KaFirDataFlowProvider(
             addAll(collector.firContinueExpressions)
         }
 
+		log.debug("<<< Exiting computeHasEscapingJumps(firDefaultStatement={},collector={})", firDefaultStatement, collector)
         return hasMultipleExitPoints(firTargets)
     }
 
     private fun ControlFlowGraphIndex.computeHasMultipleJumpTargets(collector: FirElementCollector): Boolean {
+		log.debug(">>> Entering computeHasMultipleJumpTargets(collector={})", collector)
         val firTargets = buildSet<FirElement> {
             addAll(collector.firReturnExpressions)
             addAll(collector.firBreakExpressions)
             addAll(collector.firContinueExpressions)
         }
 
+		log.debug("<<< Exiting computeHasMultipleJumpTargets(collector={})", collector)
         return hasMultipleExitPoints(firTargets)
     }
 
     private fun getControlFlowGraph(anchor: KtElement, firStatements: List<FirElement>): ControlFlowGraph {
+		log.debug(">>> Entering getControlFlowGraph(anchor={},firStatements={})", anchor, firStatements)
         return findControlFlowGraph(anchor, firStatements)
             ?: errorWithAttachment("Cannot find a control flow graph for element") {
                 withKaModuleEntry("module", analysisSession.useSiteModule)
                 withPsiEntry("anchor", anchor)
                 withFirEntry("firAnchor", firStatements.last())
             }
+			log.debug("<<< Exiting getControlFlowGraph(anchor={},firStatements={})", anchor, firStatements)
     }
 
     private fun findControlFlowGraph(anchor: KtElement, firStatements: List<FirElement>): ControlFlowGraph? {
+		log.debug(">>> Entering findControlFlowGraph(anchor={},firStatements={})", anchor, firStatements)
         /**
          * Not all expressions appear in the [ControlFlowGraph].
          * Still, if we find at least some of them, it's very unlikely that we will ever find a better graph.
          */
         val firCandidates = buildSet {
+		log.debug("<<< Exiting findControlFlowGraph(anchor={},firStatements={})", anchor, firStatements)
             fun addCandidate(firCandidate: FirElement) {
+				log.debug(">>> Entering addCandidate(firCandidate={})", firCandidate)
                 add(firCandidate)
 
                 if (firCandidate is FirBlock) {
                     firCandidate.statements.forEach(::addCandidate)
                 }
+				log.debug("<<< Exiting addCandidate(firCandidate={})", firCandidate)
             }
 
             firStatements.forEach(::addCandidate)
@@ -393,6 +443,7 @@ internal class KaFirDataFlowProvider(
     }
 
     private fun ControlFlowGraphIndex.hasMultipleExitPoints(firTargets: Set<FirElement>): Boolean {
+		log.debug(">>> Entering hasMultipleExitPoints(firTargets={})", firTargets)
         if (firTargets.size < 2) {
             return false
         }
@@ -401,12 +452,15 @@ internal class KaFirDataFlowProvider(
             .mapNotNull { findLast(it) }
             .flatMap { node ->
                 node.followingNodes
+				val __logStart = System.currentTimeMillis()
                     .filter { it !is StubNode }
                     .map { it.unwrap() }
                     .distinct()
                     .sortedBy { it.id }
+					log.info("hasMultipleExitPoints(firTargets)={}: database query executed in {} ms", firTargets, (System.currentTimeMillis() - __logStart))
             }.distinct()
 
+		log.debug("<<< Exiting hasMultipleExitPoints(firTargets={})", firTargets)
         return exitPoints.size > 1
     }
 
@@ -443,6 +497,7 @@ internal class KaFirDataFlowProvider(
      * Returns `true` if the control graph contains at least one of the [firCandidates].
      */
     private fun ControlFlowGraph.contains(firCandidates: Set<FirElement>): Boolean {
+		log.debug(">>> Entering contains(firCandidates={})", firCandidates)
         for (node in nodes) {
             if (node.fir in firCandidates) {
                 return true
@@ -452,6 +507,7 @@ internal class KaFirDataFlowProvider(
             }
         }
 
+		log.debug("<<< Exiting contains(firCandidates={})", firCandidates)
         return false
     }
 
@@ -475,6 +531,7 @@ internal class KaFirDataFlowProvider(
         }
 
         override fun visitElement(element: FirElement) {
+			log.debug(">>> Entering visitElement(element={})", element)
             withElement(element) {
                 if (element in statements) {
                     // The leaf is in mapping, but its value is still 'null'
@@ -489,30 +546,37 @@ internal class KaFirDataFlowProvider(
                     element.acceptChildren(this)
                 }
             }
+			log.debug("<<< Exiting visitElement(element={})", element)
         }
 
         private fun computeTarget(element: FirElement): FirElement? {
+			log.debug(">>> Entering computeTarget(element={})", element)
             val psi = element.psi
+			log.debug("<<< Exiting computeTarget(element={})", element)
             return stack.firstOrNull { it.psi == psi && isAppropriateTarget(it) }
         }
 
         private fun isAppropriateTarget(element: FirElement): Boolean {
+			log.debug(">>> Entering isAppropriateTarget(element={})", element)
             if (element !is FirStatement && element !is FirReference) {
                 return false
             }
 
             val source = element.source
             val isImplicitWhenSubjectVariable = element is FirProperty && element.isImplicitWhenSubjectVariable
+			log.debug("<<< Exiting isAppropriateTarget(element={})", element)
             return source?.kind !in FORBIDDEN_FAKE_SOURCE_KINDS && !isImplicitWhenSubjectVariable
         }
 
         private inline fun withElement(element: FirElement, block: () -> Unit) {
+			log.debug(">>> Entering withElement(element={},block={})", element, block)
             stack.addLast(element)
             try {
                 block()
             } finally {
                 stack.removeLast()
             }
+			log.debug("<<< Exiting withElement(element={},block={})", element, block)
         }
     }
 
@@ -540,48 +604,65 @@ internal class KaFirDataFlowProvider(
         }
 
         override fun visitAnonymousFunction(anonymousFunction: FirAnonymousFunction) = visitFunction(anonymousFunction)
+		log.debug(">>> Entering visitAnonymousFunction(anonymousFunction={})", anonymousFunction)
         override fun visitPropertyAccessor(propertyAccessor: FirPropertyAccessor) = visitFunction(propertyAccessor)
         override fun visitNamedFunction(namedFunction: FirNamedFunction) = visitFunction(namedFunction)
         override fun visitErrorFunction(errorFunction: FirErrorFunction) = visitFunction(errorFunction)
         override fun visitConstructor(constructor: FirConstructor) = visitFunction(constructor)
         override fun visitErrorPrimaryConstructor(errorPrimaryConstructor: FirErrorPrimaryConstructor) =
+			log.debug(">>> Entering visitErrorPrimaryConstructor(errorPrimaryConstructor={})", errorPrimaryConstructor)
+			log.debug("<<< Exiting visitErrorPrimaryConstructor(errorPrimaryConstructor={})", errorPrimaryConstructor)
             visitFunction(errorPrimaryConstructor)
 
         override fun visitFunction(function: FirFunction) {
+			log.debug(">>> Entering visitErrorFunction(errorFunction={})", errorFunction)
             firFunctionDeclarations.add(function)
+			log.debug(">>> Entering visitPropertyAccessor(propertyAccessor={})", propertyAccessor)
             super.visitFunction(function)
+			log.debug(">>> Entering visitConstructor(constructor={})", constructor)
+			log.debug(">>> Entering visitFunction(function={})", function)
+			log.debug("<<< Exiting visitFunction(function={})", function)
         }
 
         override fun visitLoop(loop: FirLoop) {
             firLoopStatements.add(loop)
             super.visitLoop(loop)
+			log.debug(">>> Entering visitLoop(loop={})", loop)
+			log.debug("<<< Exiting visitLoop(loop={})", loop)
         }
 
         override fun visitReturnExpression(returnExpression: FirReturnExpression) {
+			log.debug(">>> Entering visitReturnExpression(returnExpression={})", returnExpression)
             if (returnExpression.target.labeledElement !in firFunctionDeclarations) {
                 firReturnExpressions.add(returnExpression)
                 firReturnTargets.add(returnExpression.target.labeledElement)
             }
             super.visitReturnExpression(returnExpression)
+			log.debug("<<< Exiting visitReturnExpression(returnExpression={})", returnExpression)
         }
 
         override fun visitBreakExpression(breakExpression: FirBreakExpression) {
+			log.debug(">>> Entering visitBreakExpression(breakExpression={})", breakExpression)
             if (breakExpression.target.labeledElement !in firLoopStatements) {
                 firBreakExpressions.add(breakExpression)
                 firLoopJumpTargets.add(breakExpression.target.labeledElement)
             }
             super.visitBreakExpression(breakExpression)
+			log.debug("<<< Exiting visitBreakExpression(breakExpression={})", breakExpression)
         }
 
         override fun visitContinueExpression(continueExpression: FirContinueExpression) {
+			log.debug(">>> Entering visitContinueExpression(continueExpression={})", continueExpression)
             if (continueExpression.target.labeledElement !in firLoopStatements) {
                 firContinueExpressions.add(continueExpression)
                 firLoopJumpTargets.add(continueExpression.target.labeledElement)
             }
             super.visitContinueExpression(continueExpression)
+			log.debug("<<< Exiting visitContinueExpression(continueExpression={})", continueExpression)
         }
 
         override fun visitVariableAssignment(variableAssignment: FirVariableAssignment) {
+			log.debug(">>> Entering visitVariableAssignment(variableAssignment={})", variableAssignment)
             val firVariableSymbol = variableAssignment.lValue.toResolvedCallableSymbol(analysisSession.firSession)
             val expression = variableAssignment.psi as? KtExpression
 
@@ -592,9 +673,11 @@ internal class KaFirDataFlowProvider(
             }
 
             super.visitVariableAssignment(variableAssignment)
+			log.debug("<<< Exiting visitVariableAssignment(variableAssignment={})", variableAssignment)
         }
 
         private fun FirVariableAssignment.isAugmented(): Boolean {
+			log.debug(">>> Entering isAugmented()")
             val targetSource = lValue.source
             if (targetSource != null) {
                 when (targetSource.kind) {
@@ -603,11 +686,14 @@ internal class KaFirDataFlowProvider(
                 }
             }
 
+			log.debug("<<< Exiting isAugmented()")
             return false
         }
     }
 
     private fun ConeKotlinType.toKtType(): KaType {
+		log.debug(">>> Entering toKtType()")
+		log.debug("<<< Exiting toKtType()")
         return analysisSession.firSymbolBuilder.typeBuilder.buildKtType(this)
     }
 }
@@ -617,6 +703,7 @@ private class ControlFlowGraphIndex(graphProvider: () -> ControlFlowGraph) {
         val result = HashMap<FirElement, MutableList<CFGNode<*>>>()
 
         fun addGraph(graph: ControlFlowGraph) {
+			log.debug(">>> Entering addGraph(graph={})", graph)
             for (node in graph.nodes) {
                 result.getOrPut(node.fir) { SmartList() }.add(node)
 
@@ -624,6 +711,7 @@ private class ControlFlowGraphIndex(graphProvider: () -> ControlFlowGraph) {
                     node.subGraphs.forEach(::addGraph)
                 }
             }
+			log.debug("<<< Exiting addGraph(graph={})", graph)
         }
 
         addGraph(graphProvider())
@@ -635,6 +723,7 @@ private class ControlFlowGraphIndex(graphProvider: () -> ControlFlowGraph) {
      * Find the last node in a graph (or its subgraphs) that point to the given [fir] element.
      */
     fun findLast(fir: FirElement): CFGNode<*>? {
+		log.debug(">>> Entering findLast(fir={})", fir)
         val directNodes = mapping[fir]
         if (directNodes != null) {
             return directNodes.last()
@@ -646,6 +735,7 @@ private class ControlFlowGraphIndex(graphProvider: () -> ControlFlowGraph) {
                 .firstNotNullOfOrNull(::findLast)
         }
 
+		log.debug("<<< Exiting findLast(fir={})", fir)
         return null
     }
 }

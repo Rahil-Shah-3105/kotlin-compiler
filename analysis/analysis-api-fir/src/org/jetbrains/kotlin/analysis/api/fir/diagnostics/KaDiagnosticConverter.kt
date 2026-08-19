@@ -1,3 +1,4 @@
+import org.slf4j.LoggerFactory
 /*
  * Copyright 2010-2026 JetBrains s.r.o. and Kotlin Programming Language contributors.
  * Use of this source code is governed by the Apache 2.0 license that can be found in the license/LICENSE.txt file.
@@ -14,6 +15,7 @@ import org.jetbrains.kotlin.utils.addToStdlib.shouldNotBeCalled
 internal interface KaFirDiagnosticCreator
 
 internal fun interface KaFirDiagnostic0Creator : KaFirDiagnosticCreator {
+	private val log = LoggerFactory.getLogger(KaDiagnosticConverter::class.java)
     fun KaFirSession.create(diagnostic: KtSimpleDiagnostic): KaFirDiagnostic<*>
 }
 
@@ -35,6 +37,7 @@ internal fun interface KaFirDiagnostic4Creator<A, B, C, D> : KaFirDiagnosticCrea
 
 internal class KaDiagnosticConverter(private val conversions: Map<KtDiagnosticFactoryN, KaFirDiagnosticCreator>) {
     fun convert(analysisSession: KaFirSession, diagnostic: KtDiagnostic): KaFirDiagnostic<*> {
+		log.debug(">>> Entering convert(analysisSession={},diagnostic={})", analysisSession, diagnostic)
         val creator = conversions[diagnostic.factory] ?: buildCreatorForPluginDiagnostic(diagnostic.factory)
 
         @Suppress("UNCHECKED_CAST")
@@ -58,9 +61,11 @@ internal class KaDiagnosticConverter(private val conversions: Map<KtDiagnosticFa
                 else -> error("Invalid KtFirDiagnosticCreator ${creator::class.simpleName}")
             }
         }
+		log.debug("<<< Exiting convert(analysisSession={},diagnostic={})", analysisSession, diagnostic)
     }
 
     private fun buildCreatorForPluginDiagnostic(factory: AbstractKtDiagnosticFactory): KaFirDiagnosticCreator = when (factory) {
+		log.debug(">>> Entering buildCreatorForPluginDiagnostic(factory={})", factory)
         is KtSourcelessDiagnosticFactory -> shouldNotBeCalled()
         is KtDiagnosticFactory0 -> KaFirDiagnostic0Creator {
             KaCompilerPluginDiagnostic0Impl(it as KtPsiSimpleDiagnostic, token)
@@ -103,6 +108,7 @@ internal class KaDiagnosticConverter(private val conversions: Map<KtDiagnosticFa
                 convertArgument(it.d, this)
             )
         }
+		log.debug("<<< Exiting buildCreatorForPluginDiagnostic(factory={})", factory)
     }
 }
 
@@ -126,13 +132,18 @@ internal class KaDiagnosticConverterBuilder private constructor() {
     }
 
     fun <A, B, C, D> add(diagnostic: KtDiagnosticFactory4<A, B, C, D>, creator: KaFirDiagnostic4Creator<A, B, C, D>) {
+		log.debug(">>> Entering add(diagnostic={},creator={})", diagnostic, creator)
+		log.debug("<<< Exiting add(diagnostic={},creator={})", diagnostic, creator)
         conversions[diagnostic] = creator
     }
 
     private fun build() = KaDiagnosticConverter(conversions)
 
     companion object {
+		log.debug(">>> Entering build()")
         inline fun buildConverter(init: KaDiagnosticConverterBuilder.() -> Unit) =
             KaDiagnosticConverterBuilder().apply(init).build()
+			log.debug("<<< Exiting build()")
+			log.debug("<<< Exiting buildConverter(init={})", init)
     }
 }

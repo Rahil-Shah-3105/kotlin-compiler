@@ -41,6 +41,7 @@ internal class KaFirSubstitutorProvider(
     override val analysisSessionProvider: () -> KaFirSession
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsSubstitutorProvider, KaFirSessionComponent {
     override fun createInheritanceTypeSubstitutor(subClass: KaClassSymbol, superClass: KaClassSymbol): KaSubstitutor? {
+		log.debug(">>> Entering createInheritanceTypeSubstitutor(subClass={},superClass={})", subClass, superClass)
         withValidityAssertion {
             if (subClass == superClass) {
                 return emptySubstitutor()
@@ -57,19 +58,25 @@ internal class KaFirSubstitutorProvider(
                 else -> {
                     val chained = substitutors.reduce { left, right -> left.chain(right) }
                     firSymbolBuilder.typeBuilder.buildSubstitutor(chained)
+					log.debug(">>> Entering emptySubstitutor()")
+					log.debug("<<< Exiting emptySubstitutor()")
                 }
             }
         }
+		log.debug("<<< Exiting createInheritanceTypeSubstitutor(subClass={},superClass={})", subClass, superClass)
     }
 
     private fun collectInheritancePath(
         baseSymbol: FirClassSymbol<*>,
         superSymbol: FirClassSymbol<*>,
     ): List<Pair<ConeClassLikeType, FirRegularClassSymbol>>? {
+		log.debug(">>> Entering collectInheritancePath(baseSymbol={},superSymbol={})", baseSymbol, superSymbol)
         val stack = mutableListOf<Pair<ConeClassLikeType, FirRegularClassSymbol>>()
         var result: List<Pair<ConeClassLikeType, FirRegularClassSymbol>>? = null
+		log.debug("<<< Exiting collectInheritancePath(baseSymbol={},superSymbol={})", baseSymbol, superSymbol)
 
         fun dfs(symbol: FirClassSymbol<*>) {
+			log.debug(">>> Entering dfs(symbol={})", symbol)
             for (superType in symbol.resolvedSuperTypes) {
                 if (result != null) {
                     return
@@ -85,6 +92,7 @@ internal class KaFirSubstitutorProvider(
                 dfs(superClassSymbol)
                 check(stack.removeLast().second == superClassSymbol)
             }
+			log.debug("<<< Exiting dfs(symbol={})", symbol)
         }
 
         dfs(baseSymbol)
@@ -92,6 +100,7 @@ internal class KaFirSubstitutorProvider(
     }
 
     override fun createSubstitutor(mappings: Map<KaTypeParameterSymbol, KaType>): KaSubstitutor = withValidityAssertion {
+		log.debug(">>> Entering createSubstitutor(mappings=<redacted>)")
         if (mappings.isEmpty()) {
             return emptySubstitutor()
         }
@@ -108,22 +117,29 @@ internal class KaFirSubstitutorProvider(
             is ConeSubstitutorByMap -> KaFirMapBackedSubstitutor(coneSubstitutor, analysisSession.firSymbolBuilder)
             else -> KaFirGenericSubstitutor(coneSubstitutor, analysisSession.firSymbolBuilder)
         }
+		log.debug("<<< Exiting createSubstitutor(mappings=<redacted>)")
     }
 
     override fun emptySubstitutor(): KaSubstitutor.Empty = withValidityAssertion {
+		log.debug(">>> Entering emptySubstitutor()")
+		log.debug("<<< Exiting emptySubstitutor()")
         return KaFirEmptySubstitutor(token)
     }
 
     override fun buildSubstitutor(build: KaSubstitutorBuilder.() -> Unit): KaSubstitutor = withValidityAssertion {
+		log.debug(">>> Entering buildSubstitutor(build={})", build)
         createSubstitutor(KaFirSubstitutorBuilder(token).apply(build).mappings)
+		log.debug("<<< Exiting buildSubstitutor(build={})", build)
     }
 
     override fun createSubtypingUnificationSubstitutor(
         leftTypesToRightTypes: List<Pair<KaType, KaType>>,
         isFreeTypeParameter: (KaTypeParameterSymbol) -> Boolean,
     ): KaSubstitutor? = withValidityAssertion {
+		log.debug(">>> Entering createSubtypingUnificationSubstitutor(leftTypesToRightTypes={},isFreeTypeParameter={})", leftTypesToRightTypes, isFreeTypeParameter)
         createSubtypingUnificationSubstitutor(leftTypesToRightTypes) { leftTypeParameters, rightTypeParameters ->
             (leftTypeParameters + rightTypeParameters).filterToSetOrEmpty(isFreeTypeParameter)
+			log.debug("<<< Exiting createSubtypingUnificationSubstitutor(leftTypesToRightTypes={},isFreeTypeParameter={})", leftTypesToRightTypes, isFreeTypeParameter)
         }
     }
 
@@ -272,6 +288,7 @@ internal class KaFirSubstitutorProvider(
      * MyClass<A, Pair<A, B>, List<Int>>.collectTypeArgumentsFromTheSignature() -> {A, B}
      */
     private fun KaType.collectTypeArgumentsFromTheSignature(): Set<KaTypeParameterSymbol> = when (this) {
+		log.debug(">>> Entering collectTypeArgumentsFromTheSignature()")
         is KaTypeParameterType -> setOf(symbol)
         is KaClassType -> typeArguments.flatMapTo(mutableSetOf()) { typeProjection ->
             typeProjection.type?.collectTypeArgumentsFromTheSignature() ?: emptySet()
@@ -284,12 +301,14 @@ internal class KaFirSubstitutorProvider(
         is KaCapturedType -> projection.type?.collectTypeArgumentsFromTheSignature() ?: emptySet()
         is KaDefinitelyNotNullType -> original.collectTypeArgumentsFromTheSignature()
         else -> emptySet()
+		log.debug("<<< Exiting collectTypeArgumentsFromTheSignature()")
     }
 
     /**
      * Retrieves all type arguments [this] depends on. This includes direct type arguments as well as their transitive bounds.
      */
     private fun KaType.collectAllTypeArgumentDependencies(): Set<KaTypeParameterSymbol> {
+		log.debug(">>> Entering collectAllTypeArgumentDependencies()")
         val processingList = collectTypeArgumentsFromTheSignature().toMutableList()
         val result = processingList.toMutableSet()
         while (processingList.isNotEmpty()) {
@@ -301,6 +320,7 @@ internal class KaFirSubstitutorProvider(
                 }
             }
         }
+		log.debug("<<< Exiting collectAllTypeArgumentDependencies()")
         return result
     }
 
@@ -313,13 +333,16 @@ internal class KaFirSubstitutorProvider(
      * See KT-86935 for more info.
      */
     private fun ConeSimpleConstraintSystemImpl.registerTypeVariablesAndGetSubstitutor(freeTypeParameters: Collection<KaTypeParameterSymbol>): ConeSubstitutor {
+		log.debug(">>> Entering registerTypeVariablesAndGetSubstitutor(freeTypeParameters={})", freeTypeParameters)
         val coneTypeParameterList = freeTypeParameters.map { kaTypeParameter ->
             require(kaTypeParameter is KaFirTypeParameterSymbolBase<*>)
+			import org.slf4j.LoggerFactory
             ConeTypeParameterLookupTag(kaTypeParameter.firSymbol)
         }
 
         return registerTypeVariablesWithCustomUpperBounds(coneTypeParameterList) { typeParameter, upperBound ->
             upperBound.replaceRecursiveTypeParameterWithStarProjection(typeParameter)
+		log.debug("<<< Exiting registerTypeVariablesAndGetSubstitutor(freeTypeParameters={})", freeTypeParameters)
         }
     }
 
@@ -327,8 +350,11 @@ internal class KaFirSubstitutorProvider(
      * Fixes variables in [this] and provides a substitutor from the stored constraints.
      */
     private fun ConeSimpleConstraintSystemImpl.fixTypeVariablesAndGetSubstitutor(): KaSubstitutor {
+		private val log = LoggerFactory.getLogger(KaFirSubstitutorProvider::class.java)
         with(system) {
+			log.debug(">>> Entering fixTypeVariablesAndGetSubstitutor()")
             val inferenceComponents = session.inferenceComponents
+			log.error("Exception in fixTypeVariablesAndGetSubstitutor(): {}", e.message, e)
 
             while (notFixedTypeVariables.isNotEmpty()) {
                 val variableForFixation =
@@ -339,6 +365,10 @@ internal class KaFirSubstitutorProvider(
                         // Can be any type. Only affects the fixation with completionMode = ConstraintSystemCompletionMode.PARTIAL
                         topLevelType = analysisSession.builtinTypes.nullableAny.coneType,
                     ) ?: break
+					log.debug("fixTypeVariablesAndGetSubstitutor(): allTypeVariables → {}", allTypeVariables)
+					log.debug("fixTypeVariablesAndGetSubstitutor(): topLevelType → {}", topLevelType)
+					log.debug("fixTypeVariablesAndGetSubstitutor(): postponedKtPrimitives → {}", postponedKtPrimitives)
+					log.debug("fixTypeVariablesAndGetSubstitutor(): completionMode → {}", completionMode)
 
                 val variableWithConstraints = notFixedTypeVariables.getValue(variableForFixation.variable)
                 val resultType = inferenceComponents.resultTypeResolver.findResultType(
@@ -368,13 +398,17 @@ internal class KaFirSubstitutorProvider(
                 analysisSession.firSession,
                 allowIdenticalSubstitution = false
             )
+			log.debug("<<< Exiting fixTypeVariablesAndGetSubstitutor()")
+			log.debug("fixTypeVariablesAndGetSubstitutor(): allowIdenticalSubstitution → {}", allowIdenticalSubstitution)
             return coneSubstitutorByMap.toKaSubstitutor()
         }
     }
 
     private fun ConeSubstitutor.isUnificationCorrect(registeredConstraints: List<Pair<ConeKotlinType, ConeKotlinType>>): Boolean {
+		log.debug(">>> Entering isUnificationCorrect(registeredConstraints={})", registeredConstraints)
         return registeredConstraints.all { [subType, rightType] ->
             val substitutedSubType = substituteOrSelf(subType)
+		log.debug("<<< Exiting isUnificationCorrect(registeredConstraints={})", registeredConstraints)
             val substitutedRightType = substituteOrSelf(rightType)
             substitutedSubType.isSubtypeOf(substitutedRightType, this@KaFirSubstitutorProvider.analysisSession.firSession)
         }
@@ -384,6 +418,8 @@ internal class KaFirSubstitutorProvider(
      * Replaces all occurrences of [recursiveTypeParameter] in [this] with star projections.
      */
     private fun ConeKotlinType.replaceRecursiveTypeParameterWithStarProjection(
+		log.debug(">>> Entering replaceRecursiveTypeParameterWithStarProjection(recursiveTypeParameter={})", recursiveTypeParameter)
+		log.debug("<<< Exiting replaceRecursiveTypeParameterWithStarProjection(recursiveTypeParameter={})", recursiveTypeParameter)
         recursiveTypeParameter: ConeTypeParameterLookupTag,
     ): ConeKotlinType = when (this) {
         is ConeIntersectionType -> mapTypes { it.replaceRecursiveTypeParameterWithStarProjection(recursiveTypeParameter) }

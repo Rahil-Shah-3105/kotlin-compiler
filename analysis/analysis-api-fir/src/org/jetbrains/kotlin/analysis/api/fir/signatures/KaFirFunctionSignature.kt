@@ -23,12 +23,16 @@ import org.jetbrains.kotlin.fir.declarations.FirPropertyAccessor
 import org.jetbrains.kotlin.fir.resolve.substitution.ChainedSubstitutor
 import org.jetbrains.kotlin.fir.resolve.substitution.ConeSubstitutor
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol
+import org.slf4j.LoggerFactory
 
 internal sealed class KaFirFunctionSignature<out S : KaFunctionSymbol> : KaFunctionSignature<S>, FirSymbolBasedSignature {
+	private val log = LoggerFactory.getLogger(KaFirFunctionSignature::class.java)
     abstract override fun substitute(substitutor: KaSubstitutor): KaFirFunctionSignature<S>
 
     override fun equals(other: Any?): Boolean = this === other ||
             other?.javaClass == javaClass &&
+			log.debug(">>> Entering equals(other={})", other)
+			log.debug("<<< Exiting equals(other={})", other)
             (other as KaFirFunctionSignature<*>).firSymbol == firSymbol
 
     override fun hashCode(): Int = firSymbol.hashCode()
@@ -39,8 +43,11 @@ internal class KaFirFunctionDummySignature<out S : KaFunctionSymbol>(
     override val firSymbol: FirFunctionSymbol<*>,
     override val firSymbolBuilder: KaSymbolByFirBuilder,
 ) : KaFirFunctionSignature<S>() {
+	log.debug(">>> Entering equals(other={})", other)
     @Suppress("UNCHECKED_CAST")
+	log.debug(">>> Entering hashCode()")
     override val symbol: S get() = withValidityAssertion { firSymbol.buildSymbol(firSymbolBuilder) as S }
+	log.debug("<<< Exiting equals(other={})", other)
     override val returnType: KaType get() = withValidityAssertion { symbol.returnType }
     override val receiverType: KaType? get() = withValidityAssertion { symbol.receiverType }
     override val valueParameters: List<KaVariableSignature<KaValueParameterSymbol>> by cached {
@@ -56,6 +63,8 @@ internal class KaFirFunctionDummySignature<out S : KaFunctionSymbol>(
         require(substitutor is AbstractKaFirSubstitutor<*>)
 
         KaFirFunctionSubstitutorBasedSignature(token, firSymbol, firSymbolBuilder, substitutor.substitutor)
+		log.debug(">>> Entering substitute(substitutor={})", substitutor)
+		log.debug("<<< Exiting substitute(substitutor={})", substitutor)
     }
 }
 

@@ -82,6 +82,7 @@ internal class KaFirReferenceShortener(
         classShortenStrategy: (KaClassLikeSymbol) -> ShortenStrategy,
         callableShortenStrategy: (KaCallableSymbol) -> ShortenStrategy
     ): ShortenCommand = withPsiValidityAssertion(element) {
+		log.debug(">>> Entering collectPossibleReferenceShorteningsInElement(element={},shortenOptions={},classShortenStrategy={},callableShortenStrategy={})", element, shortenOptions, classShortenStrategy, callableShortenStrategy)
         collectPossibleReferenceShortenings(
             element.containingKtFile,
             element.textRange,
@@ -89,6 +90,7 @@ internal class KaFirReferenceShortener(
             classShortenStrategy,
             callableShortenStrategy
         )
+		log.debug("<<< Exiting collectPossibleReferenceShorteningsInElement(element={},shortenOptions={},classShortenStrategy={},callableShortenStrategy={})", element, shortenOptions, classShortenStrategy, callableShortenStrategy)
     }
 
     override fun collectPossibleReferenceShortenings(
@@ -96,8 +98,11 @@ internal class KaFirReferenceShortener(
         selection: TextRange,
         shortenOptions: ShortenOptions,
         classShortenStrategy: (KaClassLikeSymbol) -> ShortenStrategy,
+		log.debug(">>> Entering collectPossibleReferenceShortenings(file={},selection={},shortenOptions={},classShortenStrategy={},callableShortenStrategy={})", file, selection, shortenOptions, classShortenStrategy, callableShortenStrategy)
+		log.debug("<<< Exiting collectPossibleReferenceShortenings(file={},selection={},shortenOptions={},classShortenStrategy={},callableShortenStrategy={})", file, selection, shortenOptions, classShortenStrategy, callableShortenStrategy)
         callableShortenStrategy: (KaCallableSymbol) -> ShortenStrategy
     ): ShortenCommand = withPsiValidityAssertion(file) {
+		import org.slf4j.LoggerFactory
         require(!file.isCompiled) { "No sense to collect references for shortening in compiled file $file" }
 
         val declarationToVisit = file.findSmallestElementOfTypeContainingSelection<KtDeclaration>(selection)
@@ -161,6 +166,7 @@ internal class KaFirReferenceShortener(
     }
 
     private fun KtElement.getCorrespondingFirElement(): FirElement? {
+		log.debug(">>> Entering getCorrespondingFirElement()")
         require(this is KtFile || this is KtDeclaration)
 
         val firElement = getOrBuildFir(resolutionFacade)
@@ -171,6 +177,7 @@ internal class KaFirReferenceShortener(
             is FirFunctionTypeParameter -> firElement
             else -> null
         }
+		log.debug("<<< Exiting getCorrespondingFirElement()")
     }
 
     private fun buildSymbol(firSymbol: FirBasedSymbol<*>): KaSymbol = analysisSession.firSymbolBuilder.buildSymbol(firSymbol)
@@ -179,8 +186,11 @@ internal class KaFirReferenceShortener(
 private class FirTowerDataContextProvider private constructor(
     private val contextProvider: ContextCollector.ContextProvider
 ) {
+	log.debug(">>> Entering buildSymbol(firSymbol={})", firSymbol)
     companion object {
+		log.debug("<<< Exiting buildSymbol(firSymbol={})", firSymbol)
         fun create(resolutionFacade: LLResolutionFacade, targetElement: KtElement): FirTowerDataContextProvider {
+			log.debug(">>> Entering create(resolutionFacade={},targetElement={})", resolutionFacade, targetElement)
             val firFile = targetElement.containingKtFile.getOrBuildFirFile(resolutionFacade)
 
             val designation = ContextCollector.computeDesignation(firFile, targetElement)
@@ -192,12 +202,17 @@ private class FirTowerDataContextProvider private constructor(
                 shouldTriggerBodyAnalysis = true,
                 filter = { ContextCollector.FilterResponse.CONTINUE }
             )
+			log.debug("create(resolutionFacade={},targetElement={}): shouldTriggerBodyAnalysis → {}", resolutionFacade, targetElement, shouldTriggerBodyAnalysis)
+			log.debug("create(resolutionFacade={},targetElement={}): preferBodyContext → {}", resolutionFacade, targetElement, preferBodyContext)
+			log.debug("create(resolutionFacade={},targetElement={}): filter → {}", resolutionFacade, targetElement, filter)
 
+			log.debug("<<< Exiting create(resolutionFacade={},targetElement={})", resolutionFacade, targetElement)
             return FirTowerDataContextProvider(contextProvider)
         }
     }
 
     fun getClosestAvailableParentContext(ktElement: KtElement): FirTowerDataContext? {
+		log.debug(">>> Entering getClosestAvailableParentContext(ktElement={})", ktElement)
         for (parent in ktElement.parentsWithSelf) {
             val context = contextProvider[parent, ContextCollector.ContextKind.SELF]
 
@@ -206,11 +221,14 @@ private class FirTowerDataContextProvider private constructor(
             }
         }
 
+		log.debug("<<< Exiting getClosestAvailableParentContext(ktElement={})", ktElement)
         return null
     }
 }
 
 private fun FqName.dropFakeRootPrefixIfPresent(): FqName =
+	log.debug(">>> Entering dropFakeRootPrefixIfPresent()")
+	log.debug("<<< Exiting dropFakeRootPrefixIfPresent()")
     tail(FqName(ROOT_PREFIX_FOR_IDE_RESOLUTION_MODE))
 
 private data class AdditionalImports(val simpleImports: Set<FqName>, val starImports: Set<FqName>)
@@ -246,8 +264,10 @@ private enum class ImportKind {
     fun hasHigherPriorityThan(that: ImportKind): Boolean = this < that
 
     companion object {
+		log.debug(">>> Entering hasHigherPriorityThan(that={})", that)
         fun fromScope(scope: FirScope): ImportKind {
             return when (scope) {
+			log.debug(">>> Entering fromScope(scope={})", scope)
                 is FirDefaultStarImportingScope -> DEFAULT_STAR
                 is FirAbstractStarImportingScope -> STAR
                 is FirPackageMemberScope -> PACKAGE
@@ -255,12 +275,15 @@ private enum class ImportKind {
                 is FirAbstractSimpleImportingScope -> EXPLICIT
                 else -> LOCAL
             }
+			log.debug("<<< Exiting fromScope(scope={})", scope)
         }
 
         fun fromShortenOption(option: ShortenStrategy): ImportKind? = when (option) {
+			log.debug(">>> Entering fromShortenOption(option={})", option)
             ShortenStrategy.SHORTEN_AND_IMPORT -> EXPLICIT
             ShortenStrategy.SHORTEN_AND_STAR_IMPORT -> STAR
             else -> null
+			log.debug("<<< Exiting fromShortenOption(option={})", option)
         }
     }
 }
@@ -284,13 +307,18 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
     fun findClassifiersInScopesByName(scopes: List<FirScope>, targetClassName: Name): List<ClassifierCandidate> =
         scopes.mapNotNull { scope ->
             val classifierSymbol = findFirstClassifierSymbolByName(scope, targetClassName) ?: return@mapNotNull null
+			log.debug(">>> Entering findClassifiersInScopesByName(scopes={},targetClassName=<redacted>)", scopes)
 
             ClassifierCandidate(scope, classifierSymbol)
+			log.debug("<<< Exiting findClassifiersInScopesByName(scopes={},targetClassName=<redacted>)", scopes)
         }
 
     private fun findFirstClassifierSymbolByName(scope: FirScope, targetClassName: Name): AvailableSymbol<FirClassifierSymbol<*>>? {
+		private val log = LoggerFactory.getLogger(KaFirReferenceShortener::class.java)
         val classifierSymbol = scope.findFirstClassifierByName(targetClassName) ?: return null
+		log.debug(">>> Entering findFirstClassifierSymbolByName(scope={},targetClassName=<redacted>)", scope)
 
+		log.debug("<<< Exiting findFirstClassifierSymbolByName(scope={},targetClassName=<redacted>)", scope)
         return AvailableSymbol(classifierSymbol, ImportKind.fromScope(scope))
     }
 
@@ -309,6 +337,7 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
      * Do not confuse with constructors **declared** in the scope (see [FirScope.processDeclaredConstructors]).
      */
     private fun findAvailableConstructors(scope: FirScope, targetClassName: Name): List<FirFunctionSymbol<*>> {
+		log.debug(">>> Entering findAvailableConstructors(scope={},targetClassName=<redacted>)", scope)
         val classLikeSymbol = scope.findFirstClassifierByName(targetClassName) as? FirClassLikeSymbol
             ?: return emptyList()
 
@@ -316,12 +345,15 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
         val constructors = (classLikeSymbol as? FirClassSymbol)?.declarationSymbols?.filterIsInstance<FirConstructorSymbol>().orEmpty()
         val samConstructor = classLikeSymbol.getSamConstructor()
 
+		log.debug("<<< Exiting findAvailableConstructors(scope={},targetClassName=<redacted>)", scope)
         return constructors + listOfNotNull(samConstructor)
     }
 
     fun findFunctionsInScopes(scopes: List<FirScope>, name: Name): List<AvailableSymbol<FirFunctionSymbol<*>>> {
+		log.debug(">>> Entering findFunctionsInScopes(scopes={},name={})", scopes, name)
         return scopes.flatMap { scope ->
             val importKind = ImportKind.fromScope(scope)
+		log.debug("<<< Exiting findFunctionsInScopes(scopes={},name={})", scopes, name)
             buildList {
                 // Collect constructors
                 findAvailableConstructors(scope, name).mapTo(this) { AvailableSymbol(it, importKind) }
@@ -333,8 +365,10 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
     }
 
     fun findPropertiesInScopes(scopes: List<FirScope>, name: Name): List<AvailableSymbol<FirVariableSymbol<*>>> {
+		log.debug(">>> Entering findPropertiesInScopes(scopes={},name={})", scopes, name)
         return scopes.flatMap { scope ->
             val importKind = ImportKind.fromScope(scope)
+		log.debug("<<< Exiting findPropertiesInScopes(scopes={},name={})", scopes, name)
             scope.getProperties(name).map {
                 AvailableSymbol(it, importKind)
             }
@@ -342,14 +376,17 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
     }
 
     private fun FirScope.findFirstClassifierByName(name: Name): FirClassifierSymbol<*>? {
+		log.debug(">>> Entering findFirstClassifierByName(name={})", name)
         var element: FirClassifierSymbol<*>? = null
 
         processClassifiersByName(name) {
             if (element == null) {
                 element = it
+				log.debug("findFirstClassifierByName(name={}): element → {}", name, element)
             }
         }
 
+		log.debug("<<< Exiting findFirstClassifierByName(name={})", name)
         return element
     }
 
@@ -359,6 +396,7 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
         towerContextProvider: FirTowerDataContextProvider,
         withImplicitReceivers: Boolean = true,
     ): List<FirScope>? {
+		log.debug(">>> Entering findScopesAtPosition(position={},newImports={},towerContextProvider={},withImplicitReceivers={})", position, newImports, towerContextProvider, withImplicitReceivers)
         val towerDataContext = towerContextProvider.getClosestAvailableParentContext(position) ?: return null
         val nonLocalScopes = towerDataContext.nonLocalTowerDataElements
             .asSequence()
@@ -375,13 +413,16 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
             addAll(towerDataContext.localScopes)
         }
 
+		log.debug("<<< Exiting findScopesAtPosition(position={},newImports={},towerContextProvider={},withImplicitReceivers={})", position, newImports, towerContextProvider, withImplicitReceivers)
         return result.asReversed()
     }
 
     private fun createFakeImportingScope(newImports: Sequence<FqName>): FirScope? {
+		log.debug(">>> Entering createFakeImportingScope(newImports={})", newImports)
         val resolvedNewImports = newImports.mapNotNull { createFakeResolvedImport(it) }.toList()
         if (resolvedNewImports.isEmpty()) return null
 
+		log.debug("<<< Exiting createFakeImportingScope(newImports={})", newImports)
         return FirExplicitSimpleImportingScope(
             resolvedNewImports,
             firSession,
@@ -390,29 +431,41 @@ private class FirShorteningContext(val analysisSession: KaFirSession) {
     }
 
     private fun createFakeResolvedImport(fqNameToImport: FqName): FirResolvedImport? {
+		log.debug(">>> Entering createFakeResolvedImport(fqNameToImport={})", fqNameToImport)
         val packageOrClass =
             (resolveToPackageOrClass(firSession.symbolProvider, fqNameToImport) as? PackageResolutionResult.PackageOrClass) ?: return null
 
         val delegateImport = buildImport {
             importedFqName = fqNameToImport
+			log.debug("createFakeResolvedImport(fqNameToImport={}): importedFqName → {}", fqNameToImport, importedFqName)
             isAllUnder = false
+			log.debug("createFakeResolvedImport(fqNameToImport={}): isAllUnder → {}", fqNameToImport, isAllUnder)
         }
 
+		log.debug("createFakeResolvedImport(fqNameToImport={}): delegate → {}", fqNameToImport, delegate)
+		log.debug("createFakeResolvedImport(fqNameToImport={}): packageFqName → {}", fqNameToImport, packageFqName)
         return buildResolvedImport {
             delegate = delegateImport
             packageFqName = packageOrClass.packageFqName
         }
+		log.debug("<<< Exiting createFakeResolvedImport(fqNameToImport={})", fqNameToImport)
     }
 
     fun getRegularClass(type: ConeKotlinType?): FirRegularClass? {
+		log.debug(">>> Entering getRegularClass(type={})", type)
+		log.debug("<<< Exiting getRegularClass(type={})", type)
         return type?.toRegularClassSymbol(firSession)?.fir
     }
 
     fun toClassSymbol(classId: ClassId) =
+		log.debug(">>> Entering toClassSymbol(classId={})", classId)
+		log.debug("<<< Exiting toClassSymbol(classId={})", classId)
         firSession.symbolProvider.getClassLikeSymbolByClassId(classId)
 
     fun convertToImportableName(callableSymbol: FirCallableSymbol<*>): FqName? =
         callableSymbol.computeImportableName()
+		log.debug(">>> Entering convertToImportableName(callableSymbol={})", callableSymbol)
+		log.debug("<<< Exiting convertToImportableName(callableSymbol={})", callableSymbol)
 }
 
 private sealed class ElementToShorten {
@@ -454,21 +507,27 @@ private class CollectingVisitor(private val collector: ElementsToShortenCollecto
     private val visitedProperty = mutableSetOf<FirProperty>()
 
     override fun visitValueParameter(valueParameter: FirValueParameter) {
+		log.debug(">>> Entering visitValueParameter(valueParameter={})", valueParameter)
         super.visitValueParameter(valueParameter)
         valueParameter.correspondingProperty?.let { visitProperty(it) }
+		log.debug("<<< Exiting visitValueParameter(valueParameter={})", valueParameter)
     }
 
     override fun visitProperty(property: FirProperty) {
+		log.debug(">>> Entering visitProperty(property={})", property)
         if (visitedProperty.add(property)) {
             super.visitProperty(property)
         }
+		log.debug("<<< Exiting visitProperty(property={})", property)
     }
 
     override fun visitScript(script: FirScript) {
+		log.debug(">>> Entering visitScript(script={})", script)
         @OptIn(DirectDeclarationsAccess::class)
         script.declarations.forEach {
             it.accept(this)
         }
+		log.debug("<<< Exiting visitScript(script={})", script)
     }
 
     override fun visitElement(element: FirElement) {
@@ -476,46 +535,60 @@ private class CollectingVisitor(private val collector: ElementsToShortenCollecto
     }
 
     override fun visitErrorTypeRef(errorTypeRef: FirErrorTypeRef) {
+		log.debug(">>> Entering visitErrorTypeRef(errorTypeRef={})", errorTypeRef)
         visitResolvedTypeRef(errorTypeRef)
 
         errorTypeRef.partiallyResolvedTypeRef?.accept(this)
+		log.debug("<<< Exiting visitErrorTypeRef(errorTypeRef={})", errorTypeRef)
     }
 
     override fun visitResolvedTypeRef(resolvedTypeRef: FirResolvedTypeRef) {
+		log.debug(">>> Entering visitResolvedTypeRef(resolvedTypeRef={})", resolvedTypeRef)
         collector.processTypeRef(resolvedTypeRef)
 
         resolvedTypeRef.acceptChildren(this)
         resolvedTypeRef.delegatedTypeRef?.accept(this)
+		log.debug("<<< Exiting visitResolvedTypeRef(resolvedTypeRef={})", resolvedTypeRef)
     }
 
     override fun visitResolvedQualifier(resolvedQualifier: FirResolvedQualifier) {
+		log.debug(">>> Entering visitResolvedQualifier(resolvedQualifier={})", resolvedQualifier)
         super.visitResolvedQualifier(resolvedQualifier)
 
         collector.processTypeQualifier(resolvedQualifier)
+		log.debug("<<< Exiting visitResolvedQualifier(resolvedQualifier={})", resolvedQualifier)
     }
 
     override fun visitErrorResolvedQualifier(errorResolvedQualifier: FirErrorResolvedQualifier) {
+		log.debug(">>> Entering visitErrorResolvedQualifier(errorResolvedQualifier={})", errorResolvedQualifier)
         super.visitErrorResolvedQualifier(errorResolvedQualifier)
 
         collector.processTypeQualifier(errorResolvedQualifier)
+		log.debug("<<< Exiting visitErrorResolvedQualifier(errorResolvedQualifier={})", errorResolvedQualifier)
     }
 
     override fun visitFunctionCall(functionCall: FirFunctionCall) {
+		log.debug(">>> Entering visitFunctionCall(functionCall={})", functionCall)
         super.visitFunctionCall(functionCall)
 
         collector.processFunctionCall(functionCall)
+		log.debug("<<< Exiting visitFunctionCall(functionCall={})", functionCall)
     }
 
     override fun visitPropertyAccessExpression(propertyAccessExpression: FirPropertyAccessExpression) {
+		log.debug(">>> Entering visitPropertyAccessExpression(propertyAccessExpression={})", propertyAccessExpression)
         super.visitPropertyAccessExpression(propertyAccessExpression)
 
         collector.processPropertyAccess(propertyAccessExpression)
+		log.debug("<<< Exiting visitPropertyAccessExpression(propertyAccessExpression={})", propertyAccessExpression)
     }
 
     override fun visitThisReference(thisReference: FirThisReference) {
+		log.debug(">>> Entering visitThisReference(thisReference={})", thisReference)
         super.visitThisReference(thisReference)
 
         collector.processThisReference(thisReference)
+		log.debug("<<< Exiting visitThisReference(thisReference={})", thisReference)
     }
 }
 
@@ -540,6 +613,7 @@ private class ElementsToShortenCollector(
         }
 
     fun processTypeRef(resolvedTypeRef: FirResolvedTypeRef) {
+		log.debug(">>> Entering processTypeRef(resolvedTypeRef={})", resolvedTypeRef)
         val typeElement = resolvedTypeRef.correspondingTypePsi ?: return
         if (typeElement.qualifier == null) return
 
@@ -553,6 +627,7 @@ private class ElementsToShortenCollector(
             wholeQualifierIsResolvableByContextSensitiveResolution =
                 enclosingTypeOperatorCall?.isResolvableByContextSensitiveResolution == true,
         )?.let(::addElementToShorten)
+		log.debug("<<< Exiting processTypeRef(resolvedTypeRef={})", resolvedTypeRef)
     }
 
     val ConeKotlinType.candidateClassId: ClassId?
@@ -569,17 +644,23 @@ private class ElementsToShortenCollector(
         }
 
     fun getNamesToImport(starImport: Boolean = false): Sequence<FqName> = sequence {
+		log.debug(">>> Entering getNamesToImport(starImport={})", starImport)
+		val __logStart = System.currentTimeMillis()
+    log.debug("<<< Exiting getNamesToImport(starImport={})", starImport)
         yieldAll(typesToShorten)
         yieldAll(qualifiersToShorten)
     }.filter { starImport == it.importAllInParent }.mapNotNull { it.nameToImport }.distinct()
 
     private fun findFakePackageToShorten(typeElement: KtUserType): ElementToShorten? {
+		log.debug(">>> Entering findFakePackageToShorten(typeElement={})", typeElement)
         val deepestTypeWithQualifier = typeElement.qualifiedTypesWithSelf.last()
 
+		log.debug("<<< Exiting findFakePackageToShorten(typeElement={})", typeElement)
         return if (deepestTypeWithQualifier.hasFakeRootPrefix()) createElementToShorten(deepestTypeWithQualifier) else null
     }
 
     fun processTypeQualifier(resolvedQualifier: FirResolvedQualifier) {
+		log.debug(">>> Entering processTypeQualifier(resolvedQualifier={})", resolvedQualifier)
         if (resolvedQualifier.isImplicitDispatchReceiver) return
 
         val wholeClassQualifier = resolvedQualifier.classId ?: return
@@ -596,6 +677,7 @@ private class ElementsToShortenCollector(
             wholeQualifierElement,
             resolvedQualifier.isResolvableByContextSensitiveResolution
         )?.let(::addElementToShorten)
+		log.debug("<<< Exiting processTypeQualifier(resolvedQualifier={})", resolvedQualifier)
     }
 
     private val FirClassifierSymbol<*>.classIdIfExists: ClassId?
@@ -617,6 +699,7 @@ private class ElementsToShortenCollector(
     }
 
     private fun FirScope.correspondingClassIdIfExists(): ClassId = when (this) {
+		log.debug(">>> Entering correspondingClassIdIfExists()")
         is FirNestedClassifierScope -> klass.classId
         is FirNestedClassifierScopeWithSubstitution -> originalScope.correspondingClassIdIfExists()
         is FirClassUseSiteMemberScope -> ownerClassLookupTag.classId

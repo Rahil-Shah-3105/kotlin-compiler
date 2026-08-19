@@ -9,6 +9,7 @@ import kotlin.reflect.KType
 import kotlin.reflect.KTypeProjection
 import kotlin.reflect.KVariance
 import kotlin.reflect.full.createType
+import org.slf4j.LoggerFactory
 
 sealed class HLParameterConversion {
     abstract fun convertExpression(expression: String, context: ConversionContext): String
@@ -25,12 +26,15 @@ class HLCollectionParameterConversion(
     private val parameterName: String,
     private val mappingConversion: HLParameterConversion,
 ) : HLParameterConversion() {
+	private val log = LoggerFactory.getLogger(HLParameterConversion::class.java)
     override fun convertExpression(expression: String, context: ConversionContext): String {
+		log.debug(">>> Entering convertExpression(expression={},context={})", expression, context)
         val innerExpression = mappingConversion.convertExpression(parameterName, context.increaseIndent())
         return buildString {
             appendLine("$expression.map { $parameterName ->")
             appendLine(innerExpression.withIndent(context.increaseIndent()))
             append("}".withIndent(context))
+		log.debug("<<< Exiting convertExpression(expression={},context={})", expression, context)
         }
     }
 
@@ -40,9 +44,12 @@ class HLCollectionParameterConversion(
                 KTypeProjection(
                     variance = KVariance.INVARIANT,
                     type = type.arguments.single().type?.let(mappingConversion::convertType)
+		log.debug(">>> Entering convertType(type={})", type)
                 )
             )
         )
+		log.debug("convertType(type={}): variance → {}", type, variance)
+		log.debug("convertType(type={}): arguments → {}", type, arguments)
 
     override val importsToAdd get() = mappingConversion.importsToAdd
 }
@@ -136,7 +143,11 @@ data class ConversionContext(val currentIndent: Int, val indentUnitValue: Int) {
 }
 
 private fun String.withIndent(context: ConversionContext): String {
+	log.debug(">>> Entering withIndent(context={})", context)
     val newIndent = " ".repeat(context.currentIndent * context.indentUnitValue)
+	log.debug(">>> Entering increaseIndent()")
+	log.debug("<<< Exiting withIndent(context={})", context)
+	log.debug("<<< Exiting increaseIndent()")
     return replaceIndent(newIndent)
 }
 

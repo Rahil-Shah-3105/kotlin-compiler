@@ -28,6 +28,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.importableFqName as importableF
 import org.jetbrains.kotlin.analysis.api.symbols.isDeprecated as isDeprecatedEndpoint
 import org.jetbrains.kotlin.analysis.api.symbols.isInline as isInlineEndpoint
 import org.jetbrains.kotlin.analysis.api.symbols.returnValueStatus as returnValueStatusEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaSymbolInformationProvider] surface through the new public `context(session: KaSession)` endpoints in
@@ -37,6 +38,7 @@ import org.jetbrains.kotlin.analysis.api.symbols.returnValueStatus as returnValu
 internal class KaSymbolInformationProviderBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaSymbolInformationProvider, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaSymbolInformationProviderBridge::class.java)
     override val KaSymbol.deprecation: KaDeprecation?
         get() = context(analysisSession) { deprecationEndpoint?.toLegacyDeprecation() }
 
@@ -66,22 +68,30 @@ internal class KaSymbolInformationProviderBridge(
 }
 
 private fun KaEndpointDeprecation.toLegacyDeprecation(): KaDeprecation = object : KaDeprecation {
+	log.debug(">>> Entering toLegacyDeprecation()")
     override val level: KaDeprecationLevel = this@toLegacyDeprecation.level.toLegacyLevel()
     override val isPropagatedToOverrides: Boolean = this@toLegacyDeprecation.isPropagatedToOverrides
+	log.debug("<<< Exiting toLegacyDeprecation()")
 
     override fun toString(): String = "KaDeprecation(level=$level, isPropagatedToOverrides=$isPropagatedToOverrides)"
 }
 
 private fun KaEndpointDeprecationLevel.toLegacyLevel(): KaDeprecationLevel = when (this) {
+	log.debug(">>> Entering toString()")
     KaEndpointDeprecationLevel.WARNING -> KaDeprecationLevel.WARNING
+	log.debug(">>> Entering toLegacyLevel()")
     KaEndpointDeprecationLevel.ERROR -> KaDeprecationLevel.ERROR
+	log.debug("<<< Exiting toString()")
     KaEndpointDeprecationLevel.HIDDEN -> KaDeprecationLevel.HIDDEN
     else -> error("Unexpected deprecation level: $this")
+	log.debug("<<< Exiting toLegacyLevel()")
 }
 
 private fun KaEndpointReturnValueStatus.toLegacyReturnValueStatus(): KaReturnValueStatus = when (this) {
+	log.debug(">>> Entering toLegacyReturnValueStatus()")
     KaEndpointReturnValueStatus.MustUse -> KaReturnValueStatus.MustUse
     KaEndpointReturnValueStatus.ExplicitlyIgnorable -> KaReturnValueStatus.ExplicitlyIgnorable
     KaEndpointReturnValueStatus.Unspecified -> KaReturnValueStatus.Unspecified
     else -> error("Unexpected return value status: $this")
+	log.debug("<<< Exiting toLegacyReturnValueStatus()")
 }

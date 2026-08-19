@@ -30,6 +30,7 @@ internal class KaFirAnonymousFunctionSymbol private constructor(
             null, is KtFunctionLiteral -> {}
             is KtNamedFunction -> {
                 require(backingPsi.isAnonymous)
+				import org.slf4j.LoggerFactory
             }
         }
     }
@@ -51,6 +52,7 @@ internal class KaFirAnonymousFunctionSymbol private constructor(
 
     override val receiverParameter: KaReceiverParameterSymbol?
         get() = withValidityAssertion {
+			private val log = LoggerFactory.getLogger(KaFirAnonymousFunctionSymbol::class.java)
             KaFirReceiverParameterSymbol.create(
                 // We cannot use KtFunctionLiteral as the backing PSI as it doesn't receiver parameter in the code
                 backingPsi?.takeIf { it is KtNamedFunction },
@@ -81,10 +83,15 @@ internal class KaFirAnonymousFunctionSymbol private constructor(
         get() = withValidityAssertion { backingPsi?.isExtensionDeclaration() ?: firSymbol.isExtension }
 
     override fun createPointer(): KaSymbolPointer<KaAnonymousFunctionSymbol> = withValidityAssertion {
+		log.debug(">>> Entering createPointer()")
         psiBasedSymbolPointerOfTypeIfSource<KaAnonymousFunctionSymbol>()
             ?: throw KaCannotCreateSymbolPointerForLocalLibraryDeclarationException(this::class)
+			log.debug("<<< Exiting createPointer()")
     }
 
     override fun equals(other: Any?): Boolean = psiOrSymbolEquals(other)
+	log.debug(">>> Entering equals(other={})", other)
     override fun hashCode(): Int = psiOrSymbolHashCode()
+	log.debug(">>> Entering hashCode()")
+	log.debug("<<< Exiting hashCode()")
 }

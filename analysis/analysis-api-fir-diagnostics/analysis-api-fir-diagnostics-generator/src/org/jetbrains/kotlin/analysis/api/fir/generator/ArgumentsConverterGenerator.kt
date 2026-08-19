@@ -14,20 +14,26 @@ import org.jetbrains.kotlin.utils.withIndent
 import java.io.File
 import kotlin.reflect.KClass
 import kotlin.reflect.full.createType
+import org.slf4j.LoggerFactory
 
 private const val CONVERT_ARGUMENT = "convertArgument"
 
 object ArgumentsConverterGenerator {
+	private val log = LoggerFactory.getLogger(ArgumentsConverterGenerator::class.java)
     fun render(file: File, packageName: String) {
+		log.debug(">>> Entering render(file={},packageName={})", file, packageName)
         val convertArgumentFunctionCallConversion = HLFunctionCallConversion(
             "$CONVERT_ARGUMENT({0}, firSymbolBuilder)",
             callType = Any::class.createType(nullable = true)
         )
+		log.debug("render(file={},packageName={}): callType → {}", file, packageName, callType)
         val convertersMap = FirToKtConversionCreator.getAllConverters(convertArgumentFunctionCallConversion)
         file.writeToFileUsingSmartPrinterIfFileContentChanged { generate(packageName, convertersMap) }
+		log.debug("<<< Exiting render(file={},packageName={})", file, packageName)
     }
 
     private fun SmartPrinter.generate(packageName: String, convertersMap: Map<KClass<*>, HLParameterConversion>) {
+		log.debug(">>> Entering generate(packageName={},convertersMap={})", packageName, convertersMap)
         printCopyright()
         println("@file:Suppress(\"UNUSED_PARAMETER\")")
         println()
@@ -41,9 +47,11 @@ object ArgumentsConverterGenerator {
         for ([type, converter] in convertersMap) {
             generateSingleConverter(type, converter)
         }
+		log.debug("<<< Exiting generate(packageName={},convertersMap={})", packageName, convertersMap)
     }
 
     private fun SmartPrinter.collectAndPrintImports(convertersMap: Map<KClass<*>, HLParameterConversion>) {
+		log.debug(">>> Entering collectAndPrintImports(convertersMap={})", convertersMap)
         val imports = buildList {
             add("org.jetbrains.kotlin.analysis.api.fir.KaSymbolByFirBuilder")
             add("org.jetbrains.kotlin.analysis.api.fir.KaFirSession")
@@ -51,9 +59,11 @@ object ArgumentsConverterGenerator {
             convertersMap.keys.mapNotNullTo(this) { it.qualifiedName }
         }
         printImports(imports)
+		log.debug("<<< Exiting collectAndPrintImports(convertersMap={})", convertersMap)
     }
 
     private fun SmartPrinter.generateDispatchingConverter(convertersMap: Map<KClass<*>, HLParameterConversion>) {
+		log.debug(">>> Entering generateDispatchingConverter(convertersMap={})", convertersMap)
         println("internal fun $CONVERT_ARGUMENT(argument: Any?, analysisSession: KaFirSession): Any? {")
         withIndent {
             println("return $CONVERT_ARGUMENT(argument, analysisSession.firSymbolBuilder)")
@@ -62,6 +72,7 @@ object ArgumentsConverterGenerator {
         println()
 
         println("private fun $CONVERT_ARGUMENT(argument: Any?, firSymbolBuilder: KaSymbolByFirBuilder): Any? {")
+		log.debug("<<< Exiting generateDispatchingConverter(convertersMap={})", convertersMap)
         withIndent {
             println("return when (argument) {")
             withIndent {
@@ -78,12 +89,14 @@ object ArgumentsConverterGenerator {
     }
 
     private fun SmartPrinter.generateSingleConverter(type: KClass<*>, converter: HLParameterConversion) {
+		log.debug(">>> Entering generateSingleConverter(type={},converter={})", type, converter)
         println("private fun $CONVERT_ARGUMENT(argument: ${type.typeWithStars}, firSymbolBuilder: KaSymbolByFirBuilder): Any? {")
         withIndent {
             println("return ${converter.convertExpression("argument", ConversionContext(currentIndentLengthInUnits, indentUnitLength))}")
         }
         println("}")
         println()
+		log.debug("<<< Exiting generateSingleConverter(type={},converter={})", type, converter)
     }
 
     private val KClass<*>.typeWithStars: String

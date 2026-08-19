@@ -15,10 +15,12 @@ import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.analysis.api.types.KaSubtypingErrorTypePolicy as KaEndpointSubtypingErrorTypePolicy
 import org.jetbrains.kotlin.analysis.api.types.isSubtypeOf as isSubtypeOfEndpoint
 import org.jetbrains.kotlin.analysis.api.types.semanticallyEquals as semanticallyEqualsEndpoint
+import org.slf4j.LoggerFactory
 
 internal class KaTypeRelationCheckerBridge(
     override val analysisSessionProvider: () -> KaSession,
 ) : KaBaseSessionComponent<KaSession>(), KaTypeRelationChecker {
+	private val log = LoggerFactory.getLogger(KaTypeRelationCheckerBridge::class.java)
     override fun KaType.semanticallyEquals(other: KaType, errorTypePolicy: KaSubtypingErrorTypePolicy): Boolean =
         context(analysisSession) { semanticallyEqualsEndpoint(other, errorTypePolicy.toEndpointPolicy()) }
 
@@ -33,6 +35,8 @@ internal class KaTypeRelationCheckerBridge(
 }
 
 private fun KaSubtypingErrorTypePolicy.toEndpointPolicy(): KaEndpointSubtypingErrorTypePolicy = when (this) {
+	log.debug(">>> Entering toEndpointPolicy()")
     KaSubtypingErrorTypePolicy.STRICT -> KaEndpointSubtypingErrorTypePolicy.STRICT
     KaSubtypingErrorTypePolicy.LENIENT -> KaEndpointSubtypingErrorTypePolicy.LENIENT
+	log.debug("<<< Exiting toEndpointPolicy()")
 }

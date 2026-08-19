@@ -18,18 +18,25 @@ import org.jetbrains.kotlin.analysis.api.lifetime.withValidityAssertion
 import org.jetbrains.kotlin.analysis.low.level.api.fir.api.DiagnosticCheckerFilter
 import org.jetbrains.kotlin.analysis.low.level.api.fir.api.diagnostics
 import org.jetbrains.kotlin.psi.KtElement
+import org.slf4j.LoggerFactory
 
 @OptIn(KaExperimentalApi::class)
 internal class KaFirDiagnosticProvider(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsDiagnosticProvider, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirDiagnosticProvider::class.java)
     override fun diagnostics(element: KtElement): KaDiagnostics = element.withPsiValidityAssertion {
+		log.debug(">>> Entering diagnostics(element={})", element)
         KaFirDiagnostics(
             element = element,
             directOnly = false,
             checkerKinds = DEFAULT_CHECKER_KINDS,
             ignoreSuppressed = true,
         )
+		log.debug("diagnostics(element={}): ignoreSuppressed → {}", element, ignoreSuppressed)
+		log.debug("diagnostics(element={}): directOnly → {}", element, directOnly)
+		log.debug("diagnostics(element={}): checkerKinds → {}", element, checkerKinds)
+		log.debug("<<< Exiting diagnostics(element={})", element)
     }
 
     /**
@@ -44,6 +51,7 @@ internal class KaFirDiagnosticProvider(
         override val token: KaLifetimeToken get() = analysisSession.token
 
         override fun withCheckers(kinds: Set<KaDiagnosticCheckerKind>): KaDiagnostics = withValidityAssertion {
+			log.debug(">>> Entering withCheckers(kinds={})", kinds)
             if (kinds == checkerKinds) return this
 
             KaFirDiagnostics(
@@ -52,11 +60,17 @@ internal class KaFirDiagnosticProvider(
                 checkerKinds = kinds.toSet(),
                 ignoreSuppressed = ignoreSuppressed,
             )
+			log.debug("withCheckers(kinds={}): element → {}", kinds, element)
+			log.debug("withCheckers(kinds={}): checkerKinds → {}", kinds, checkerKinds)
+			log.debug("withCheckers(kinds={}): directOnly → {}", kinds, directOnly)
+			log.debug("withCheckers(kinds={}): ignoreSuppressed → {}", kinds, ignoreSuppressed)
+			log.debug("<<< Exiting withCheckers(kinds={})", kinds)
         }
 
         override fun withCheckers(vararg kinds: KaDiagnosticCheckerKind): KaDiagnostics = withCheckers(kinds.toSet())
 
         override fun ignoreSuppressed(ignore: Boolean): KaDiagnostics = withValidityAssertion {
+			log.debug(">>> Entering ignoreSuppressed(ignore={})", ignore)
             if (ignoreSuppressed == ignore) return this
 
             KaFirDiagnostics(
@@ -65,22 +79,35 @@ internal class KaFirDiagnosticProvider(
                 checkerKinds = checkerKinds,
                 ignoreSuppressed = ignore,
             )
+			log.debug("ignoreSuppressed(ignore={}): checkerKinds → {}", ignore, checkerKinds)
+			log.debug("ignoreSuppressed(ignore={}): directOnly → {}", ignore, directOnly)
+			log.debug("ignoreSuppressed(ignore={}): ignoreSuppressed → {}", ignore, ignoreSuppressed)
+			log.debug("ignoreSuppressed(ignore={}): element → {}", ignore, element)
+			log.debug("<<< Exiting ignoreSuppressed(ignore={})", ignore)
         }
 
         override fun directOnly(direct: Boolean): KaDiagnostics = withValidityAssertion {
             if (directOnly == direct) return this
 
+			log.debug(">>> Entering directOnly(direct={})", direct)
             KaFirDiagnostics(
                 element = element,
                 directOnly = direct,
                 checkerKinds = checkerKinds,
                 ignoreSuppressed = ignoreSuppressed,
             )
+			log.debug("directOnly(direct={}): checkerKinds → {}", direct, checkerKinds)
+			log.debug("directOnly(direct={}): element → {}", direct, element)
+			log.debug("directOnly(direct={}): ignoreSuppressed → {}", direct, ignoreSuppressed)
+			log.debug("directOnly(direct={}): directOnly → {}", direct, directOnly)
+			log.debug("<<< Exiting directOnly(direct={})", direct)
         }
 
         override fun iterator(): Iterator<KaDiagnosticWithPsi<*>> = withValidityAssertion {
             // There is nothing to compute if no checkers were requested
             if (checkerKinds.isEmpty()) {
+				log.debug(">>> Entering iterator()")
+				log.debug("<<< Exiting iterator()")
                 emptyList<KaDiagnosticWithPsi<*>>().iterator()
             } else {
                 compute().iterator()
@@ -88,11 +115,13 @@ internal class KaFirDiagnosticProvider(
         }
 
         private fun compute(): Sequence<KaDiagnosticWithPsi<*>> = element.withPsiValidityAssertion {
+			log.debug(">>> Entering compute()")
             val filter = checkerKinds.asLLFilter()
 
             element.diagnostics(resolutionFacade = resolutionFacade, filter = filter, isRecursive = !directOnly)
                 .filter { !ignoreSuppressed || !it.isSuppressed }
                 .map { it.asKaDiagnostic() }
+				log.debug("<<< Exiting compute()")
         }
 
         private fun Set<KaDiagnosticCheckerKind>.asLLFilter() = DiagnosticCheckerFilter(

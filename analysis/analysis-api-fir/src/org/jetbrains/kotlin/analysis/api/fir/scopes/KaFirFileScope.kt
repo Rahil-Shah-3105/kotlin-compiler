@@ -21,11 +21,13 @@ import org.jetbrains.kotlin.fir.declarations.FirRegularClass
 import org.jetbrains.kotlin.fir.declarations.FirNamedFunction
 import org.jetbrains.kotlin.fir.declarations.FirTypeAlias
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal class KaFirFileScope(
     private val owner: KaFirFileSymbol,
     private val builder: KaSymbolByFirBuilder
 ) : KaBaseScope() {
+	private val log = LoggerFactory.getLogger(KaFirFileScope::class.java)
     override val token: KaLifetimeToken get() = builder.token
 
     private val allNamesCached by cached {
@@ -66,6 +68,7 @@ internal class KaFirFileScope(
 
     @OptIn(DirectDeclarationsAccess::class)
     override fun callables(nameFilter: (Name) -> Boolean): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering callables(nameFilter={})", nameFilter)
         sequence {
             owner.firSymbol.fir.declarations.forEach { firDeclaration ->
                 val callableDeclaration = when (firDeclaration) {
@@ -79,6 +82,7 @@ internal class KaFirFileScope(
                 }
             }
         }
+		log.debug("<<< Exiting callables(nameFilter={})", nameFilter)
     }
 
     override fun callables(names: Collection<Name>): Sequence<KaCallableSymbol> = withValidityAssertion {
@@ -89,6 +93,7 @@ internal class KaFirFileScope(
 
     @OptIn(DirectDeclarationsAccess::class)
     override fun classifiers(nameFilter: (Name) -> Boolean): Sequence<KaClassifierSymbol> = withValidityAssertion {
+		log.debug(">>> Entering classifiers(nameFilter={})", nameFilter)
         sequence {
             owner.firSymbol.fir.declarations.forEach { firDeclaration ->
                 val classLikeDeclaration = when (firDeclaration) {
@@ -101,6 +106,7 @@ internal class KaFirFileScope(
                 }
             }
         }
+		log.debug("<<< Exiting classifiers(nameFilter={})", nameFilter)
     }
 
     override fun classifiers(names: Collection<Name>): Sequence<KaClassifierSymbol> = withValidityAssertion {
@@ -113,6 +119,8 @@ internal class KaFirFileScope(
         get() = withValidityAssertion { emptySequence() }
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
         emptySequence()
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 }

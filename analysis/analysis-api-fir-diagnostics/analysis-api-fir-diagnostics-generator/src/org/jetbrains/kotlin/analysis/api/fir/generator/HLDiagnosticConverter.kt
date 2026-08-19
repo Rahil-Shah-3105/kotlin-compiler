@@ -51,13 +51,23 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KType
 import kotlin.reflect.full.createType
 import kotlin.reflect.full.isSubclassOf
+import org.slf4j.LoggerFactory
 
 object HLDiagnosticConverter {
+	private val log = LoggerFactory.getLogger(HLDiagnosticConverter::class.java)
     fun convert(diagnosticList: DiagnosticList): HLDiagnosticList {
+		log.debug(">>> Entering convert(diagnosticList={})", diagnosticList)
+		log.debug("<<< Exiting convert(diagnosticList={})", diagnosticList)
         return HLDiagnosticList(diagnosticList.allDiagnostics.flatMap(::convertDiagnostic))
     }
 
     private fun convertDiagnostic(diagnostic: DiagnosticData): List<HLDiagnostic> {
+		log.debug(">>> Entering convertDiagnostic(diagnostic={})", diagnostic)
+			log.debug("convertDiagnostic(diagnostic={}): original → {}", diagnostic, original)
+			log.debug("convertDiagnostic(diagnostic={}): parameters → {}", diagnostic, parameters)
+			log.debug("convertDiagnostic(diagnostic={}): severity → {}", diagnostic, severity)
+			log.debug("convertDiagnostic(diagnostic={}): className → {}", diagnostic, className)
+			log.debug("convertDiagnostic(diagnostic={}): implClassName → {}", diagnostic, implClassName)
         return when (diagnostic){
             is RegularDiagnosticData -> listOf(
                 HLDiagnostic(
@@ -78,11 +88,18 @@ object HLDiagnosticConverter {
                 )
             }
         }
+		log.debug("<<< Exiting convertDiagnostic(diagnostic={})", diagnostic)
     }
 
     private fun convertParameter(index: Int, diagnosticParameter: DiagnosticParameter): HLDiagnosticParameter {
+		log.debug(">>> Entering convertParameter(index={},diagnosticParameter={})", index, diagnosticParameter)
         val conversion = FirToKtConversionCreator.createConversion(diagnosticParameter.type)
         val convertedType = conversion.convertType(diagnosticParameter.type)
+		log.debug("convertParameter(index={},diagnosticParameter={}): name → {}", index, diagnosticParameter, name)
+		log.debug("convertParameter(index={},diagnosticParameter={}): original → {}", index, diagnosticParameter, original)
+		log.debug("convertParameter(index={},diagnosticParameter={}): type → {}", index, diagnosticParameter, type)
+		log.debug("convertParameter(index={},diagnosticParameter={}): originalParameterName → {}", index, diagnosticParameter, originalParameterName)
+		log.debug("<<< Exiting convertParameter(index={},diagnosticParameter={})", index, diagnosticParameter)
         return HLDiagnosticParameter(
             name = diagnosticParameter.name,
             conversion = conversion,
@@ -96,10 +113,14 @@ object HLDiagnosticConverter {
     private fun RegularDiagnosticData.getHLDiagnosticClassName(): String = name.sanitizeName()
 
     private fun RegularDiagnosticData.getHLDiagnosticImplClassName(): String =
+		log.debug(">>> Entering getHLDiagnosticImplClassName()")
+		log.debug("<<< Exiting getHLDiagnosticImplClassName()")
         "${getHLDiagnosticClassName()}Impl"
 
     private fun DeprecationDiagnosticData.getHLDiagnosticClassName(severity: Severity): String {
         val diagnosticName = "${name}_${severity.name}"
+		log.debug(">>> Entering getHLDiagnosticClassName(severity={})", severity)
+		log.debug("<<< Exiting getHLDiagnosticClassName(severity={})", severity)
         return diagnosticName.sanitizeName()
     }
 
@@ -111,13 +132,16 @@ object HLDiagnosticConverter {
         lowercase()
             .split('_')
             .joinToString(separator = "") {
+				log.debug(">>> Entering sanitizeName()")
                 it.replaceFirstChar(Char::uppercaseChar)
+				log.debug("<<< Exiting sanitizeName()")
             }
 
 }
 
 internal object FirToKtConversionCreator {
     fun createConversion(type: KType): HLParameterConversion {
+		log.debug(">>> Entering createConversion(type={})", type)
         val nullable = type.isMarkedNullable
         val kClass = type.classifier as KClass<*>
         return tryMapAllowedType(kClass)
@@ -125,9 +149,11 @@ internal object FirToKtConversionCreator {
             ?: tryMapFirTypeToKtType(kClass, nullable)
             ?: tryMapPlatformType(type, kClass)
             ?: error("Unsupported type $type, consider add corresponding mapping")
+			log.debug("<<< Exiting createConversion(type={})", type)
     }
 
     fun getAllConverters(conversionForCollectionValues: HLParameterConversion): Map<KClass<*>, HLParameterConversion> {
+		log.debug(">>> Entering getAllConverters(conversionForCollectionValues={})", conversionForCollectionValues)
         return buildMap {
             putAll(typeMapping)
             put(
@@ -151,28 +177,38 @@ internal object FirToKtConversionCreator {
                 )
             )
         }
+		log.debug("<<< Exiting getAllConverters(conversionForCollectionValues={})", conversionForCollectionValues)
     }
 
     private fun tryMapFirTypeToKtType(kClass: KClass<*>, nullable: Boolean): HLParameterConversion? {
+		log.debug(">>> Entering tryMapFirTypeToKtType(kClass={},nullable={})", kClass, nullable)
         return if (nullable) {
             nullableTypeMapping[kClass] ?: typeMapping[kClass]
         } else {
             typeMapping[kClass]
         }
+		log.debug("<<< Exiting tryMapFirTypeToKtType(kClass={},nullable={})", kClass, nullable)
     }
 
     private fun tryMapAllowedType(kClass: KClass<*>): HLParameterConversion? {
+		log.debug(">>> Entering tryMapAllowedType(kClass={})", kClass)
         if (kClass in allowedTypesWithoutTypeParams) return HLIdParameterConversion
+		log.debug("<<< Exiting tryMapAllowedType(kClass={})", kClass)
         return null
     }
 
     private fun KType.toParameterName(): String {
+		log.debug(">>> Entering toParameterName()")
+		log.debug("<<< Exiting toParameterName()")
         return kClass.simpleName!!.replaceFirstChar(Char::lowercaseChar)
     }
 
     private fun tryMapPlatformType(type: KType, kClass: KClass<*>): HLParameterConversion? {
+		log.debug(">>> Entering tryMapPlatformType(type={},kClass={})", type, kClass)
         if (kClass.isSubclassOf(Collection::class)) {
             val elementType = type.arguments.single().type ?: return HLIdParameterConversion
+			log.debug("tryMapPlatformType(type={},kClass={}): parameterName → {}", type, kClass, parameterName)
+			log.debug("tryMapPlatformType(type={},kClass={}): mappingConversion → {}", type, kClass, mappingConversion)
             return HLCollectionParameterConversion(
                 parameterName = elementType.toParameterName(),
                 mappingConversion = createConversion(elementType)
@@ -185,6 +221,10 @@ internal object FirToKtConversionCreator {
             val keyConversion = keyType?.let { createConversion(it) } ?: HLIdParameterConversion
             val valueConversion = valueType?.let { createConversion(it) } ?: HLIdParameterConversion
             if (keyConversion.isTrivial && valueConversion.isTrivial) return HLIdParameterConversion
+			log.debug("tryMapPlatformType(type={},kClass={}): keyName → {}", type, kClass, keyName)
+			log.debug("tryMapPlatformType(type={},kClass={}): mappingConversionForValues → {}", type, kClass, mappingConversionForValues)
+			log.debug("tryMapPlatformType(type={},kClass={}): mappingConversionForKeys → {}", type, kClass, mappingConversionForKeys)
+			log.debug("tryMapPlatformType(type={},kClass={}): valueName → {}", type, kClass, valueName)
             return HLMapParameterConversion(
                 keyName = keyType?.toParameterName() ?: "key",
                 valueName = valueType?.toParameterName() ?: "value",
@@ -195,6 +235,9 @@ internal object FirToKtConversionCreator {
         if (kClass.isSubclassOf(Pair::class)) {
             val first = type.arguments.getOrNull(0)?.type ?: return HLIdParameterConversion
             val second = type.arguments.getOrNull(1)?.type ?: return HLIdParameterConversion
+			log.debug("tryMapPlatformType(type={},kClass={}): mappingConversionSecond → {}", type, kClass, mappingConversionSecond)
+			log.debug("tryMapPlatformType(type={},kClass={}): mappingConversionFirst → {}", type, kClass, mappingConversionFirst)
+		log.debug("<<< Exiting tryMapPlatformType(type={},kClass={})", type, kClass)
             return HLPairParameterConversion(
                 mappingConversionFirst = createConversion(first),
                 mappingConversionSecond = createConversion(second)
@@ -204,7 +247,9 @@ internal object FirToKtConversionCreator {
     }
 
     private fun tryMapPsiElementType(kClass: KClass<*>): HLParameterConversion? {
+		log.debug(">>> Entering tryMapPsiElementType(kClass={})", kClass)
         if (kClass.isSubclassOf(PsiElement::class)) {
+		log.debug("<<< Exiting tryMapPsiElementType(kClass={})", kClass)
             return HLIdParameterConversion
         }
         return null

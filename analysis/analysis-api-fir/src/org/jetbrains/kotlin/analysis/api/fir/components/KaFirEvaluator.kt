@@ -20,15 +20,21 @@ import org.jetbrains.kotlin.fir.expressions.FirExpression
 import org.jetbrains.kotlin.fir.expressions.FirPropertyAccessExpression
 import org.jetbrains.kotlin.fir.references.FirNamedReference
 import org.jetbrains.kotlin.psi.KtExpression
+import org.slf4j.LoggerFactory
 
 internal class KaFirEvaluator(
     override val analysisSessionProvider: () -> KaFirSession
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsEvaluator, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirEvaluator::class.java)
     override fun evaluate(expression: KtExpression): KaConstantValue? = expression.withPsiValidityAssertion {
+		log.debug(">>> Entering evaluate(expression={})", expression)
+		log.debug("<<< Exiting evaluate(expression={})", expression)
         return evaluateFir(expression.getOrBuildFir(resolutionFacade), expression)
     }
 
     override fun evaluateAsAnnotationValue(expression: KtExpression): KaAnnotationValue? = expression.withPsiValidityAssertion {
+		log.debug(">>> Entering evaluateAsAnnotationValue(expression={})", expression)
+		log.debug("<<< Exiting evaluateAsAnnotationValue(expression={})", expression)
         return (expression.getOrBuildFir(resolutionFacade) as? FirExpression)?.let {
             FirAnnotationValueConverter.toConstantValue(it, analysisSession.firSymbolBuilder)
         }
@@ -38,11 +44,14 @@ internal class KaFirEvaluator(
         fir: FirElement?,
         sourcePsi: KtExpression,
     ): KaConstantValue? {
+		log.debug(">>> Entering evaluateFir(fir={},sourcePsi={})", fir, sourcePsi)
+		log.debug("<<< Exiting evaluateFir(fir={},sourcePsi={})", fir, sourcePsi)
         return when {
             fir is FirPropertyAccessExpression || fir is FirExpression || fir is FirNamedReference -> {
                 try {
                     FirCompileTimeConstantEvaluator.evaluateAsKtConstantValue(fir, analysisSession.firSession)
                 } catch (e: ArithmeticException) {
+					log.error("Exception in evaluateFir(fir={},sourcePsi={}): {}", fir, sourcePsi, e.message, e)
                     KaErrorConstantValueImpl(e.localizedMessage, sourcePsi)
                 }
             }

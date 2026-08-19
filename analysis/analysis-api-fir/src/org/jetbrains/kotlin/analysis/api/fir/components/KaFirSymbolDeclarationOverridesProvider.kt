@@ -22,11 +22,14 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirClassSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirIntersectionCallableSymbol
 import org.jetbrains.kotlin.fir.unwrapFakeOverrides
 import org.jetbrains.kotlin.utils.exceptions.errorWithAttachment
+import org.slf4j.LoggerFactory
 
 @OptIn(ScopeFunctionRequiresPrewarm::class)
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun <T : KaCallableSymbol> getAllOverriddenSymbols(callableSymbol: T): Sequence<KaCallableSymbol> {
+	private val log = LoggerFactory.getLogger(KaFirSymbolDeclarationOverridesProvider::class.java)
     require(callableSymbol is KaFirSymbol<*>)
+	log.debug(">>> Entering getAllOverriddenSymbols(callableSymbol={})", callableSymbol)
     val overriddenElement = mutableSetOf<FirCallableSymbol<*>>()
     processOverrides(callableSymbol) { firTypeScope, firCallableDeclaration ->
         firTypeScope.processAllOverriddenDeclarations(firCallableDeclaration) { overriddenDeclaration ->
@@ -40,10 +43,12 @@ internal fun <T : KaCallableSymbol> getAllOverriddenSymbols(callableSymbol: T): 
     return overriddenElement
         .map { analysisSession.firSymbolBuilder.callableBuilder.buildCallableSymbol(it) }
         .asSequence()
+		log.debug("<<< Exiting getAllOverriddenSymbols(callableSymbol={})", callableSymbol)
 }
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun <T : KaCallableSymbol> getDirectlyOverriddenSymbols(callableSymbol: T): Sequence<KaCallableSymbol> {
+	log.debug(">>> Entering getDirectlyOverriddenSymbols(callableSymbol={})", callableSymbol)
     require(callableSymbol is KaFirSymbol<*>)
     val overriddenElement = mutableSetOf<FirCallableSymbol<*>>()
     processOverrides(callableSymbol) { firTypeScope, firCallableDeclaration ->
@@ -58,24 +63,29 @@ internal fun <T : KaCallableSymbol> getDirectlyOverriddenSymbols(callableSymbol:
     return overriddenElement
         .map { analysisSession.firSymbolBuilder.callableBuilder.buildCallableSymbol(it) }
         .asSequence()
+		log.debug("<<< Exiting getDirectlyOverriddenSymbols(callableSymbol={})", callableSymbol)
 }
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun getAllOverriddenAccessorSymbols(accessorSymbol: KaPropertyAccessorSymbol): Sequence<KaCallableSymbol> =
     getOverriddenAccessorSymbols(accessorSymbol) { propertySymbol ->
         with(analysisSession) { propertySymbol.allOverriddenSymbols }
+		log.debug(">>> Entering getAllOverriddenAccessorSymbols(accessorSymbol={})", accessorSymbol)
+		log.debug("<<< Exiting getOverriddenAccessorSymbols(accessorSymbol={},overriddenProperties={})", accessorSymbol, overriddenProperties)
     }
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun getDirectlyOverriddenAccessorSymbols(accessorSymbol: KaPropertyAccessorSymbol): Sequence<KaCallableSymbol> =
     getOverriddenAccessorSymbols(accessorSymbol) { propertySymbol ->
         with(analysisSession) { propertySymbol.directlyOverriddenSymbols }
+		log.debug(">>> Entering getDirectlyOverriddenAccessorSymbols(accessorSymbol={})", accessorSymbol)
     }
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun getIntersectionOverriddenAccessorSymbols(accessorSymbol: KaPropertyAccessorSymbol): List<KaCallableSymbol> =
     getOverriddenAccessorSymbols(accessorSymbol) { propertySymbol ->
         with(analysisSession) { propertySymbol.intersectionOverriddenSymbols.asSequence() }
+		log.debug(">>> Entering getIntersectionOverriddenAccessorSymbols(accessorSymbol={})", accessorSymbol)
     }.toList()
 
 context(relationProvider: KaFirSymbolRelationProvider)
@@ -85,6 +95,7 @@ private inline fun getOverriddenAccessorSymbols(
 ): Sequence<KaCallableSymbol> {
     val propertySymbol = with(analysisSession) { accessorSymbol.containingDeclaration } as? KaPropertySymbol ?: return emptySequence()
     val overriddenProperties = overriddenProperties(propertySymbol)
+	log.debug("<<< Exiting getOverriddenAccessorSymbols(accessorSymbol={},overriddenProperties={})", accessorSymbol, overriddenProperties)
     return if (accessorSymbol is KaPropertyGetterSymbol) {
         overriddenProperties
     } else {
@@ -93,14 +104,18 @@ private inline fun getOverriddenAccessorSymbols(
 }
 
 private fun FirTypeScope.processCallableByName(declaration: FirDeclaration) = when (declaration) {
+	log.debug(">>> Entering processCallableByName(declaration={})", declaration)
     is FirNamedFunction -> processFunctionsByName(declaration.name) { }
     is FirProperty -> processPropertiesByName(declaration.name) { }
     else -> Unit
+	log.debug("<<< Exiting processCallableByName(declaration={})", declaration)
 }
 
 @ScopeFunctionRequiresPrewarm
 private fun FirTypeScope.processAllOverriddenDeclarations(
     declaration: FirDeclaration,
+	log.debug(">>> Entering processAllOverriddenDeclarations(declaration={},processor={})", declaration, processor)
+	log.debug("<<< Exiting processAllOverriddenDeclarations(declaration={},processor={})", declaration, processor)
     processor: (FirCallableDeclaration) -> Unit,
 ) = when (declaration) {
     is FirNamedFunction -> processOverriddenFunctions(declaration.symbol) { symbol ->
@@ -116,6 +131,8 @@ private fun FirTypeScope.processAllOverriddenDeclarations(
 
 private fun FirTypeScope.processDirectOverriddenDeclarations(
     declaration: FirDeclaration,
+	log.debug(">>> Entering processDirectOverriddenDeclarations(declaration={},processor={})", declaration, processor)
+	log.debug("<<< Exiting processDirectOverriddenDeclarations(declaration={},processor={})", declaration, processor)
     processor: (FirCallableDeclaration) -> Unit,
 ) = when (declaration) {
     is FirNamedFunction -> processDirectOverriddenFunctionsWithBaseScope(declaration.symbol) { symbol, _ ->
@@ -149,6 +166,7 @@ private inline fun <T> processOverrides(
     callableSymbol: T,
     crossinline process: (FirTypeScope, FirDeclaration) -> Unit,
 ) where T : KaCallableSymbol, T : KaFirSymbol<*> {
+	log.debug(">>> Entering processOverrides(callableSymbol={},process={})", callableSymbol, process)
     if (!callableSymbol.mayHaveOverriddenCallables) {
         return
     }
@@ -157,6 +175,7 @@ private inline fun <T> processOverrides(
     val containingDeclaration = with(analysisSession) {
         callableSymbol.containingDeclaration
     } as? KaClassSymbol ?: return
+	log.debug("<<< Exiting processOverrides(callableSymbol={},process={})", callableSymbol, process)
 
     when (containingDeclaration) {
         is KaFirNamedClassSymbolBase<*>, is KaFirAnonymousObjectSymbol -> processOverrides(containingDeclaration, callableSymbol, process)
@@ -205,11 +224,15 @@ private fun FirCallableSymbol<*>.collectIntersectionOverridesSymbolsTo(
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun isSubClassOf(subClass: KaClassSymbol, superClass: KaClassSymbol): Boolean {
+	log.debug(">>> Entering isSubClassOf(subClass={},superClass={})", subClass, superClass)
+	log.debug("<<< Exiting isSubClassOf(subClass={},superClass={})", subClass, superClass)
     return isSubClassOf(subClass, superClass, allowIndirectSubtyping = true)
 }
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun isDirectSubClassOf(subClass: KaClassSymbol, superClass: KaClassSymbol): Boolean {
+	log.debug(">>> Entering isDirectSubClassOf(subClass={},superClass={})", subClass, superClass)
+	log.debug("<<< Exiting isDirectSubClassOf(subClass={},superClass={})", subClass, superClass)
     return isSubClassOf(subClass, superClass, allowIndirectSubtyping = false)
 }
 
@@ -229,6 +252,7 @@ private fun isSubClassOf(subClass: KaClassSymbol, superClass: KaClassSymbol, all
 
 context(relationProvider: KaFirSymbolRelationProvider)
 internal fun getIntersectionOverriddenSymbols(symbol: KaCallableSymbol): List<KaCallableSymbol> {
+	log.debug(">>> Entering getIntersectionOverriddenSymbols(symbol={})", symbol)
     if (!symbol.mayHaveOverriddenCallables) {
         return emptyList()
     }
@@ -238,6 +262,7 @@ internal fun getIntersectionOverriddenSymbols(symbol: KaCallableSymbol): List<Ka
     return symbol.firSymbol
         .getIntersectionOverriddenSymbols(symbol.analysisSession.firSession)
         .map { analysisSession.firSymbolBuilder.callableBuilder.buildCallableSymbol(it) }
+		log.debug("<<< Exiting getIntersectionOverriddenSymbols(symbol={})", symbol)
 }
 
 @OptIn(ScopeFunctionRequiresPrewarm::class)

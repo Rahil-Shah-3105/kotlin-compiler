@@ -28,6 +28,7 @@ import org.jetbrains.kotlin.fir.visitors.FirDefaultVisitorVoid
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDeclaration
 import org.jetbrains.kotlin.psi.KtElement
+import org.slf4j.LoggerFactory
 
 internal class InlineStackData(
     val capturedReifiedTypeParameterMapping: Map<FirTypeParameterSymbol, ConeKotlinType>,
@@ -41,7 +42,9 @@ internal fun retrieveInlineStackData(
     resolutionFacade: LLResolutionFacade,
     executionStack: Sequence<PsiElement?>?,
 ): InlineStackData {
+private val log = LoggerFactory.getLogger(inlineStackDataUtils::class.java)
 
+	log.debug(">>> Entering retrieveInlineStackData(file={},resolutionFacade={},executionStack={})", file, resolutionFacade, executionStack)
     if (executionStack == null) return InlineStackData(emptyMap(), emptyMap(), null)
 
     val unmappedTypeParameters = mutableSetOf<FirTypeParameterSymbol>()
@@ -76,6 +79,7 @@ internal fun retrieveInlineStackData(
         )
         if (!stackIterator.hasNext()) {
             firstNonInlineNonLocalFunInStack = previousExprPsi.getNonLocalContainingOrThisDeclaration()
+			log.debug("retrieveInlineStackData(file={},resolutionFacade={},executionStack={}): firstNonInlineNonLocalFunInStack → {}", file, resolutionFacade, executionStack, firstNonInlineNonLocalFunInStack)
         }
     }
 
@@ -111,6 +115,7 @@ internal fun retrieveInlineStackData(
     // different type parameters with the same name
     // See IntelliJ test:
     // community/plugins/kotlin/jvm-debugger/test/testData/evaluation/singleBreakpoint/reifiedTypeParameters/crossfileInlining.kt
+	log.debug("<<< Exiting retrieveInlineStackData(file={},resolutionFacade={},executionStack={})", file, resolutionFacade, executionStack)
     return InlineStackData(
         toConeTypeMapping.filterKeys { it in capturedTypeParameters },
         inlineLambdaParameterMapping,
@@ -153,6 +158,7 @@ private fun updateInlineLambdaInfo(
     inlineLambdaParameterMapping.putAll(newlyMapped.associateWith { InlineLambdaArgument(paramToExpr[it]!!, depth) })
     unsubstitutedInlineLambdaParameters.removeAll(newlyMapped)
     collectInlineLambdaParameters(inlineCall, unsubstitutedInlineLambdaParameters, resolutionFacade.useSiteFirSession)
+	log.debug("<<< Exiting updateInlineLambdaInfo(previousExprPsi={},resolutionFacade={},unsubstitutedInlineLambdaParameters={},inlineLambdaParameterMapping=<redacted>,depth={})", previousExprPsi, resolutionFacade, unsubstitutedInlineLambdaParameters, depth)
 }
 
 private fun collectInlineLambdaParameters(
@@ -160,12 +166,16 @@ private fun collectInlineLambdaParameters(
     unsubstitutedInlineLambdaParameters: MutableSet<FirValueParameterSymbol>,
     session: FirSession,
 ) {
+	log.debug(">>> Entering collectInlineLambdaParameters(element={},unsubstitutedInlineLambdaParameters={},session={})", element, unsubstitutedInlineLambdaParameters, session)
     element.accept(object : FirDefaultVisitorVoid() {
         override fun visitElement(element: FirElement) {
+		log.debug("<<< Exiting collectInlineLambdaParameters(element={},unsubstitutedInlineLambdaParameters={},session={})", element, unsubstitutedInlineLambdaParameters, session)
             element.acceptChildren(this)
+			log.debug("<<< Exiting visitElement(element={})", element)
         }
 
         override fun visitPropertyAccessExpression(propertyAccessExpression: FirPropertyAccessExpression) {
+			log.debug(">>> Entering visitPropertyAccessExpression(propertyAccessExpression={})", propertyAccessExpression)
             propertyAccessExpression.acceptChildren(this)
             val valueParam = propertyAccessExpression.toResolvedCallableSymbol() as? FirValueParameterSymbol ?: return
             if (valueParam.fir.isInlinable(session)) unsubstitutedInlineLambdaParameters.add(valueParam)
@@ -182,8 +192,10 @@ private fun updateReifiedTypeParametersInfo(
     // Rolling back by parents trying to find type arguments
     // The property setter call is a special case as it's represented as `FirVariableAssignment`
     // and the type arguments should be extracted from its `lvalue`
+	log.debug(">>> Entering updateReifiedTypeParametersInfo(previousExprPsi={},resolutionFacade={},unmappedTypeParameters={},mapping=<redacted>)", previousExprPsi, resolutionFacade, unmappedTypeParameters)
     val typeArgumentHolder: FirQualifiedAccessExpression = previousExprPsi.parents(withSelf = true).firstNotNullOfOrNull { psiElement ->
         if (psiElement is KtElement) {
+			log.debug("<<< Exiting updateReifiedTypeParametersInfo(previousExprPsi={},resolutionFacade={},unmappedTypeParameters={},mapping=<redacted>)", previousExprPsi, resolutionFacade, unmappedTypeParameters)
             val fir = psiElement.getOrBuildFir(resolutionFacade)
             when (fir) {
                 is FirQualifiedAccessExpression -> fir
@@ -211,7 +223,9 @@ private fun updateReifiedTypeParametersInfo(
 }
 
 private fun extractReifiedTypeArguments(typeArgumentsHolder: FirQualifiedAccessExpression): Map<FirTypeParameterSymbol, FirTypeRef> {
+	log.debug(">>> Entering extractReifiedTypeArguments(typeArgumentsHolder={})", typeArgumentsHolder)
     val callableSymbol = typeArgumentsHolder.calleeReference.toResolvedCallableSymbol() ?: return emptyMap()
+	log.debug("<<< Exiting extractReifiedTypeArguments(typeArgumentsHolder={})", typeArgumentsHolder)
     return buildMap {
         for ([typeParameterSymbol, typeArgument] in callableSymbol.typeParameterSymbols.zip(typeArgumentsHolder.typeArguments)) {
             if (typeParameterSymbol.isReified && typeArgument is FirTypeProjectionWithVariance) {
@@ -223,6 +237,8 @@ private fun extractReifiedTypeArguments(typeArgumentsHolder: FirQualifiedAccessE
 
 private fun FirElement.collectCapturedReifiedTypeParameters(
     destination: MutableSet<FirTypeParameterSymbol>,
+	log.debug(">>> Entering collectCapturedReifiedTypeParameters(destination={},resolutionFacade={})", destination, resolutionFacade)
+	log.debug("<<< Exiting collectCapturedReifiedTypeParameters(destination={},resolutionFacade={})", destination, resolutionFacade)
     resolutionFacade: LLResolutionFacade,
 ) {
     this.accept(object : FirDefaultVisitorVoid() {
@@ -240,6 +256,7 @@ private fun FirElement.collectCapturedReifiedTypeParameters(
         }
 
         private fun processConeType(type: ConeKotlinType) {
+			log.debug(">>> Entering processConeType(type={})", type)
             if (type is ConeTypeParameterType) {
                 val symbol = type.lookupTag.typeParameterSymbol
                 if (symbol.isReified) destination.add(symbol)
@@ -247,11 +264,14 @@ private fun FirElement.collectCapturedReifiedTypeParameters(
             for (typeArgument in type.typeArguments) {
                 typeArgument.type?.let { processConeType(it) }
             }
+			log.debug("<<< Exiting processConeType(type={})", type)
         }
     })
 }
 
 private fun FirTypeRef.collectTypeParameters(destination: MutableSet<FirTypeParameterSymbol>) =
+	log.debug(">>> Entering collectTypeParameters(destination={})", destination)
+	log.debug("<<< Exiting collectTypeParameters(destination={})", destination)
     (this as? FirResolvedTypeRef)?.coneType?.collectTypeParameters(destination)
 
 private fun ConeKotlinType.collectTypeParameters(destination: MutableSet<FirTypeParameterSymbol>) {

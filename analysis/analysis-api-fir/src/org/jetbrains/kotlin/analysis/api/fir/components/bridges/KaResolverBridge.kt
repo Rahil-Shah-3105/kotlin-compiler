@@ -23,6 +23,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.resolveSymbol as resolveSymb
 import org.jetbrains.kotlin.analysis.api.resolution.resolveSymbols as resolveSymbolsEndpoint
 import org.jetbrains.kotlin.analysis.api.resolution.tryResolveCall as tryResolveCallEndpoint
 import org.jetbrains.kotlin.analysis.api.resolution.tryResolveSymbols as tryResolveSymbolsEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaResolver] surface through the new public `context(session: KaSession)` resolution endpoints, which in turn reach the
@@ -32,6 +33,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.tryResolveSymbols as tryReso
 internal class KaResolverBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaResolver {
+	private val log = LoggerFactory.getLogger(KaResolverBridge::class.java)
     private val proxy: KaInternalsResolver
         get() = analysisSession.resolver
 
@@ -151,11 +153,14 @@ internal class KaResolverBridge(
         get() = context(analysisSession) { contextSensitiveResolutionStatusEndpoint }
 
     override fun KtReference.resolveToSymbols(): Collection<KaSymbol> = proxy.resolveToSymbols(this)
+	log.debug(">>> Entering resolveToSymbols()")
 
     override fun KtReference.resolveToSymbol(): KaSymbol? = proxy.resolveToSymbol(this)
+	log.debug(">>> Entering resolveToSymbol()")
 
     @Suppress("OVERRIDE_DEPRECATION")
     override fun KtReference.isImplicitReferenceToCompanion(): Boolean = proxy.isImplicitReferenceToCompanion(this)
+	log.debug(">>> Entering isImplicitReferenceToCompanion()")
 
     @Suppress("OVERRIDE_DEPRECATION")
     override val KtReference.usesContextSensitiveResolution: Boolean
@@ -163,5 +168,6 @@ internal class KaResolverBridge(
 
     @Suppress("OVERRIDE_DEPRECATION")
     override val KtSimpleNameExpression.usesContextSensitiveResolution: Boolean
+	log.debug("<<< Exiting isImplicitReferenceToCompanion()")
         get() = proxy.usesContextSensitiveResolution(this)
 }

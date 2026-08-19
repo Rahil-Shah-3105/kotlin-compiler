@@ -1,3 +1,4 @@
+import org.slf4j.LoggerFactory
 /*
  * Copyright 2010-2024 JetBrains s.r.o. and Kotlin Programming Language contributors.
  * Use of this source code is governed by the Apache 2.0 license that can be found in the license/LICENSE.txt file.
@@ -49,6 +50,9 @@ import org.jetbrains.kotlin.psi.KtExpression
  */
 
 internal fun convertArgument(argument: Any?, analysisSession: KaFirSession): Any? {
+	private val log = LoggerFactory.getLogger(KaFirArgumentsConverter::class.java)
+	log.debug(">>> Entering convertArgument(argument={},analysisSession={})", argument, analysisSession)
+	log.debug("<<< Exiting convertArgument(argument={},analysisSession={})", argument, analysisSession)
     return convertArgument(argument, analysisSession.firSymbolBuilder)
 }
 

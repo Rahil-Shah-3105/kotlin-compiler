@@ -8,10 +8,14 @@ package org.jetbrains.kotlin.analysis.api.fir.generator
 import org.jetbrains.kotlin.utils.SmartPrinter
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
+import org.slf4j.LoggerFactory
 
 internal fun SmartPrinter.printTypeWithShortNames(type: KType, shouldRenderFqName: (KType) -> Boolean = { false }) {
+	private val log = LoggerFactory.getLogger(generatorUtils::class.java)
     fun typeConversion(type: KType): String {
+		log.debug(">>> Entering printTypeWithShortNames(type={},shouldRenderFqName={})", type, shouldRenderFqName)
         val nullableSuffix = if (type.isMarkedNullable) "?" else ""
+		log.debug(">>> Entering typeConversion(type={})", type)
         val simpleName = if (shouldRenderFqName(type)) {
             type.qualifiedName
         } else {
@@ -24,6 +28,7 @@ internal fun SmartPrinter.printTypeWithShortNames(type: KType, shouldRenderFqNam
                 else -> typeConversion(typeArgument)
             } + nullableSuffix
         }
+		log.debug("<<< Exiting typeConversion(type={})", type)
     }
     print(typeConversion(type))
 }

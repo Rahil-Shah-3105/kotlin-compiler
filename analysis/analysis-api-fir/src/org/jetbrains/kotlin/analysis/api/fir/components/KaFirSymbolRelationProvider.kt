@@ -79,19 +79,24 @@ import org.jetbrains.kotlin.util.ImplementationStatus
 import org.jetbrains.kotlin.utils.exceptions.errorWithAttachment
 import org.jetbrains.kotlin.analysis.api.fir.components.isDirectSubClassOf as computeIsDirectSubClassOf
 import org.jetbrains.kotlin.analysis.api.fir.components.isSubClassOf as computeIsSubClassOf
+import org.slf4j.LoggerFactory
 
 internal class KaFirSymbolRelationProvider(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsSymbolRelationProvider, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirSymbolRelationProvider::class.java)
     override fun containingSymbol(symbol: KaSymbol): KaSymbol? = withValidityAssertion {
+		log.debug(">>> Entering containingSymbol(symbol={})", symbol)
         when (symbol) {
             is KaPackageSymbol -> null
             is KaFileSymbol -> analysisSession.firSymbolBuilder.createPackageSymbol(kotlinPackageFqn)
             else -> containingDeclaration(symbol) ?: containingFile(symbol)
         }
+		log.debug("<<< Exiting containingSymbol(symbol={})", symbol)
     }
 
     override fun containingDeclaration(symbol: KaSymbol): KaDeclarationSymbol? = withValidityAssertion {
+		log.debug(">>> Entering containingDeclaration(symbol={})", symbol)
         if (!hasParentSymbol(symbol)) {
             return null
         }
@@ -157,16 +162,20 @@ internal class KaFirSymbolRelationProvider(
             }
         }
 
+		log.debug("<<< Exiting containingDeclaration(symbol={})", symbol)
         return getContainingDeclarationByPsi(symbol)
     }
 
     private fun getContainingDeclarationsForLocalClass(firSymbol: FirBasedSymbol<*>, symbolFirSession: FirSession): KaDeclarationSymbol? {
+		log.debug(">>> Entering getContainingDeclarationsForLocalClass(firSymbol={},symbolFirSession={})", firSymbol, symbolFirSession)
         val fir = firSymbol.fir as? FirClassLikeDeclaration ?: return null
         val containerSymbol = fir.containingClassForLocalAttr?.toSymbol(symbolFirSession) ?: return null
+		log.debug("<<< Exiting getContainingDeclarationsForLocalClass(firSymbol={},symbolFirSession={})", firSymbol, symbolFirSession)
         return firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(containerSymbol)
     }
 
     private fun hasParentSymbol(symbol: KaSymbol): Boolean {
+		log.debug(">>> Entering hasParentSymbol(symbol={})", symbol)
         when (symbol) {
             is KaReceiverParameterSymbol -> {
                 // KT-55124
@@ -205,15 +214,18 @@ internal class KaFirSymbolRelationProvider(
             is KaKotlinPropertySymbol, is KaLocalVariableSymbol -> symbol.firSymbol.origin != FirDeclarationOrigin.ForeignValue
             else -> true
         }
+		log.debug("<<< Exiting hasParentSymbol(symbol={})", symbol)
     }
 
     private fun getContainingDeclarationByPsi(symbol: KaSymbol): KaDeclarationSymbol? {
+		log.debug(">>> Entering getContainingDeclarationByPsi(symbol={})", symbol)
         val containingDeclaration = getContainingPsi(symbol) ?: return null
         val declarationSymbol = with(analysisSession) { containingDeclaration.symbol }
 
         if (declarationSymbol is KaFirEnumEntrySymbol && symbol !is KaFirEnumEntryInitializerSymbol) {
             // From the FIR point of view, the real containing declaration of enum entry functions or implicit constructor
             // is not the enum entry itself, but its `KaFirEnumEntryInitializerSymbol`.
+		log.debug("<<< Exiting getContainingDeclarationByPsi(symbol={})", symbol)
             return declarationSymbol.initializer
         }
 
@@ -221,6 +233,7 @@ internal class KaFirSymbolRelationProvider(
     }
 
     private fun getContainingDeclarationForDependentDeclaration(symbol: KaSymbol): KaDeclarationSymbol? = when (symbol) {
+		log.debug(">>> Entering getContainingDeclarationForDependentDeclaration(symbol={})", symbol)
         is KaReceiverParameterSymbol -> symbol.owningCallableSymbol
         is KaBackingFieldSymbol -> symbol.owningProperty
         is KaPropertyAccessorSymbol -> firSymbolBuilder.buildSymbol(symbol.firSymbol.propertySymbol) as KaDeclarationSymbol
@@ -242,18 +255,22 @@ internal class KaFirSymbolRelationProvider(
             firSymbolBuilder.buildSymbol(firSymbol) as? KaDeclarationSymbol
         }
         else -> null
+		log.debug("<<< Exiting getContainingDeclarationForDependentDeclaration(symbol={})", symbol)
     }
 
     override fun containingFile(symbol: KaSymbol): KaFileSymbol? = withValidityAssertion {
+		log.debug(">>> Entering containingFile(symbol={})", symbol)
         if (symbol is KaFileSymbol || symbol is KaPackageSymbol) {
             return null
         }
 
         val firFileSymbol = symbol.firSymbol.fir.getContainingFile()?.symbol ?: return null
+		log.debug("<<< Exiting containingFile(symbol={})", symbol)
         return firSymbolBuilder.buildFileSymbol(firFileSymbol)
     }
 
     override fun containingModule(symbol: KaSymbol): KaModule = withValidityAssertion {
+		log.debug(">>> Entering containingModule(symbol={})", symbol)
         when (symbol) {
             is KaFirSymbol<*> -> symbol.firSymbol.getContainingKtModule(resolutionFacade)
             is KaPackageSymbol -> analysisSession.useSiteModule
@@ -261,9 +278,11 @@ internal class KaFirSymbolRelationProvider(
                 withSymbolAttachment("symbol", analysisSession, symbol)
             }
         }
+		log.debug("<<< Exiting containingModule(symbol={})", symbol)
     }
 
     private fun getContainingPsi(symbol: KaSymbol): KtDeclaration? {
+		log.debug(">>> Entering getContainingPsi(symbol={})", symbol)
         val source = symbol.firSymbol.source
             ?: errorWithAttachment("PSI should present for declaration built by Kotlin code") {
                 withSymbolAttachment("symbolForContainingPsi", analysisSession, symbol)
@@ -312,29 +331,37 @@ internal class KaFirSymbolRelationProvider(
         errorWithAttachment("Unsupported declaration origin ${symbol.origin} ${psi::class}") {
             withSymbolAttachment("symbolForContainingPsi", analysisSession, symbol)
         }
+		log.debug("<<< Exiting getContainingPsi(symbol={})", symbol)
     }
 
     private fun hasParentPsi(symbol: KaSymbol): Boolean {
+		log.debug(">>> Entering hasParentPsi(symbol={})", symbol)
         val source = symbol.firSymbol.source?.takeIf { it.psi is KtElement } ?: return false
 
         return getContainingPsiForFakeSource(source) != null
                 || isSyntheticSymbolWithParentSource(symbol)
                 || isOrdinarySymbolWithSource(symbol)
+				log.debug("<<< Exiting hasParentPsi(symbol={})", symbol)
     }
 
     private fun isSyntheticSymbolWithParentSource(symbol: KaSymbol): Boolean {
+		log.debug(">>> Entering isSyntheticSymbolWithParentSource(symbol={})", symbol)
         return when (symbol.origin) {
             KaSymbolOrigin.SOURCE_MEMBER_GENERATED -> true
             else -> false
         }
+		log.debug("<<< Exiting isSyntheticSymbolWithParentSource(symbol={})", symbol)
     }
 
     private fun isOrdinarySymbolWithSource(symbol: KaSymbol): Boolean {
+		log.debug(">>> Entering isOrdinarySymbolWithSource(symbol={})", symbol)
         return symbol.origin == KaSymbolOrigin.SOURCE
                 || symbol.firSymbol.fir.origin == FirDeclarationOrigin.ScriptCustomization.ResultProperty
+				log.debug("<<< Exiting isOrdinarySymbolWithSource(symbol={})", symbol)
     }
 
     private fun getContainingPsiForFakeSource(source: KtSourceElement): KtDeclaration? {
+		log.debug(">>> Entering getContainingPsiForFakeSource(source={})", source)
         return when (source.kind) {
             KtFakeSourceElementKind.ImplicitConstructor -> source.psi as KtDeclaration
             // A property synthesized from a constructor parameter is still a class member, not a constructor member.
@@ -359,43 +386,52 @@ internal class KaFirSymbolRelationProvider(
             }
             else -> null
         }
+		log.debug("<<< Exiting getContainingPsiForFakeSource(source={})", source)
     }
 
     private fun PsiElement.getContainingPsiDeclaration(): KtDeclaration? {
+		log.debug(">>> Entering getContainingPsiDeclaration()")
         for (parent in parents) {
             if (parent is KtDeclaration && parent !is KtDestructuringDeclaration) {
                 return parent
             }
         }
 
+		log.debug("<<< Exiting getContainingPsiDeclaration()")
         return null
     }
 
     override fun samConstructor(symbol: KaClassLikeSymbol): KaSamConstructorSymbol? = withValidityAssertion {
+		log.debug(">>> Entering samConstructor(symbol={})", symbol)
         val classId = symbol.classId ?: return null
         val owner = analysisSession.getClassLikeSymbol(classId) ?: return null
         val firSession = analysisSession.firSession
         val resolver = FirSamResolver(firSession, analysisSession.getScopeSessionFor(firSession))
+		log.debug("<<< Exiting samConstructor(symbol={})", symbol)
         return resolver.getSamConstructor(owner)?.let {
             analysisSession.firSymbolBuilder.functionBuilder.buildSamConstructorSymbol(it.symbol)
         }
     }
 
     override fun functionalInterfaceFunction(symbol: KaClassLikeSymbol): KaNamedFunctionSymbol? = withValidityAssertion {
+		log.debug(">>> Entering functionalInterfaceFunction(symbol={})", symbol)
         val classId = symbol.classId ?: return null
         val firClassOrTypeAlias = analysisSession.getClassLikeSymbol(classId) ?: return null
         val firSession = analysisSession.firSession
         val resolver = FirSamResolver(firSession, analysisSession.getScopeSessionFor(firSession))
         val samFunction = resolver.getSamFunction(firClassOrTypeAlias) ?: return null
+		log.debug("<<< Exiting functionalInterfaceFunction(symbol={})", symbol)
         return analysisSession.firSymbolBuilder.functionBuilder.buildNamedFunctionSymbol(samFunction)
     }
 
     override fun functionalInterface(symbol: KaSamConstructorSymbol): KaClassLikeSymbol = withValidityAssertion {
+		log.debug(">>> Entering functionalInterface(symbol={})", symbol)
         symbol.firSymbol.fir.returnTypeRef.coneType.classId?.toLookupTag()?.let {
             analysisSession.firSymbolBuilder.classifierBuilder.buildClassLikeSymbolByLookupTag(it)
         } ?: errorWithAttachment("Cannot retrieve functional interface for KaSamConstructorSymbol") {
             withSymbolAttachment("KaSamConstructorSymbol", analysisSession, symbol)
         }
+		log.debug("<<< Exiting functionalInterface(symbol={})", symbol)
     }
 
     override fun functionalInterfaceFunction(symbol: KaSamConstructorSymbol): KaNamedFunctionSymbol = withValidityAssertion {
@@ -408,37 +444,53 @@ internal class KaFirSymbolRelationProvider(
 
     @KaExperimentalApi
     override fun originalConstructorIfTypeAliased(symbol: KaConstructorSymbol): KaConstructorSymbol? = withValidityAssertion {
+		log.debug(">>> Entering originalConstructorIfTypeAliased(symbol={})", symbol)
         require(symbol is KaFirConstructorSymbol)
 
         val originalConstructor = symbol.firSymbol.typeAliasConstructorInfo?.originalConstructor as? FirConstructor ?: return null
 
         analysisSession.firSymbolBuilder.functionBuilder.buildConstructorSymbol(originalConstructor.symbol)
+		log.debug("<<< Exiting originalConstructorIfTypeAliased(symbol={})", symbol)
     }
 
     override fun allOverriddenSymbols(symbol: KaCallableSymbol): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering allOverriddenSymbols(symbol={})", symbol)
         symbol.handleOverriddenSymbols(
             forAccessorSymbol = { getAllOverriddenAccessorSymbols(it) },
             fallback = { getAllOverriddenSymbols(it) },
         )
+		log.debug("allOverriddenSymbols(symbol={}): fallback → {}", symbol, fallback)
+		log.debug("allOverriddenSymbols(symbol={}): forAccessorSymbol → {}", symbol, forAccessorSymbol)
+		log.debug("<<< Exiting allOverriddenSymbols(symbol={})", symbol)
     }
 
     override fun directlyOverriddenSymbols(symbol: KaCallableSymbol): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering directlyOverriddenSymbols(symbol={})", symbol)
         symbol.handleOverriddenSymbols(
             forAccessorSymbol = { getDirectlyOverriddenAccessorSymbols(it) },
             fallback = { getDirectlyOverriddenSymbols(it) },
         )
+		log.debug("directlyOverriddenSymbols(symbol={}): forAccessorSymbol → {}", symbol, forAccessorSymbol)
+		log.debug("directlyOverriddenSymbols(symbol={}): fallback → {}", symbol, fallback)
+		log.debug("<<< Exiting directlyOverriddenSymbols(symbol={})", symbol)
     }
 
     override fun isSubClassOf(symbol: KaClassSymbol, superClass: KaClassSymbol): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isSubClassOf(symbol={},superClass={})", symbol, superClass)
+		log.debug("<<< Exiting isSubClassOf(symbol={},superClass={})", symbol, superClass)
         return computeIsSubClassOf(symbol, superClass)
     }
 
     override fun isDirectSubClassOf(symbol: KaClassSymbol, superClass: KaClassSymbol): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isDirectSubClassOf(symbol={},superClass={})", symbol, superClass)
+		log.debug("<<< Exiting isDirectSubClassOf(symbol={},superClass={})", symbol, superClass)
         return computeIsDirectSubClassOf(symbol, superClass)
     }
 
     private inline fun KaCallableSymbol.handleOverriddenSymbols(
         forAccessorSymbol: (KaPropertyAccessorSymbol) -> Sequence<KaCallableSymbol>,
+		log.debug(">>> Entering handleOverriddenSymbols(forAccessorSymbol={},fallback={})", forAccessorSymbol, fallback)
+		log.debug("<<< Exiting handleOverriddenSymbols(forAccessorSymbol={},fallback={})", forAccessorSymbol, fallback)
         fallback: (KaCallableSymbol) -> Sequence<KaCallableSymbol>,
     ): Sequence<KaCallableSymbol> = when (this) {
         is KaValueParameterSymbol -> this.primaryConstructorProperty?.let(fallback).orEmpty()
@@ -448,10 +500,16 @@ internal class KaFirSymbolRelationProvider(
     }
 
     override fun intersectionOverriddenSymbols(symbol: KaCallableSymbol): List<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering intersectionOverriddenSymbols(symbol={})", symbol)
         symbol.handleOverriddenSymbols(
             forAccessorSymbol = { getIntersectionOverriddenAccessorSymbols(it).asSequence() },
             fallback = { getIntersectionOverriddenSymbols(it).asSequence() },
         ).toList()
+		log.debug("intersectionOverriddenSymbols(symbol={}): fallback → {}", symbol, fallback)
+		log.debug("intersectionOverriddenSymbols(symbol={}): forAccessorSymbol → {}", symbol, forAccessorSymbol)
+		log.debug(">>> Entering getSyntheticJavaPropertyAccessor(functionSymbol={})", functionSymbol)
+		log.debug("<<< Exiting intersectionOverriddenSymbols(symbol={})", symbol)
+		log.debug("<<< Exiting getSyntheticJavaPropertyAccessor(functionSymbol={})", functionSymbol)
     }
 
     /**
@@ -487,6 +545,8 @@ internal class KaFirSymbolRelationProvider(
 
     override fun implementationState(
         symbol: KaCallableSymbol,
+		log.debug(">>> Entering implementationState(symbol={},implementerClassSymbol={})", symbol, implementerClassSymbol)
+		log.debug("<<< Exiting implementationState(symbol={},implementerClassSymbol={})", symbol, implementerClassSymbol)
         implementerClassSymbol: KaClassSymbol,
     ): KaCallableImplementationState? = withValidityAssertion {
         require(symbol is KaFirSymbol<*>)
@@ -523,6 +583,7 @@ internal class KaFirSymbolRelationProvider(
     }
 
     override fun fakeOverrideOriginal(symbol: KaCallableSymbol): KaCallableSymbol = withValidityAssertion {
+		log.debug(">>> Entering fakeOverrideOriginal(symbol={})", symbol)
         require(symbol is KaFirSymbol<*>)
         if (symbol is KaLocalVariableSymbol ||
             symbol is KaEnumEntrySymbol ||
@@ -567,10 +628,12 @@ internal class KaFirSymbolRelationProvider(
                 unwrappedDeclaration.buildSymbol(analysisSession.firSymbolBuilder) as KaCallableSymbol
             }
         } ?: symbol
+		log.debug("<<< Exiting fakeOverrideOriginal(symbol={})", symbol)
     }
 
 
     override fun getExpectsForActual(symbol: KaDeclarationSymbol): List<KaDeclarationSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getExpectsForActual(symbol={})", symbol)
         symbol.getExpectsForActualSpecial()?.let { return it }
 
         require(symbol is KaFirSymbol<*>)
@@ -604,9 +667,11 @@ internal class KaFirSymbolRelationProvider(
 
         return firSymbol.expectForActual?.get(ExpectActualMatchingCompatibility.MatchedSuccessfully)
             ?.map { analysisSession.firSymbolBuilder.buildSymbol(it) as KaDeclarationSymbol }.orEmpty()
+			log.debug("<<< Exiting getExpectsForActual(symbol={})", symbol)
     }
 
     private fun KaDeclarationSymbol.getExpectsForActualSpecial(): List<KaDeclarationSymbol>? {
+		log.debug(">>> Entering getExpectsForActualSpecial()")
         val actualName = this.name
 
         when (this) {
@@ -650,15 +715,18 @@ internal class KaFirSymbolRelationProvider(
                 return null
             }
         }
+		log.debug("<<< Exiting getExpectsForActualSpecial()")
     }
 
     private inline fun <reified P : KaSymbol, R : KaSymbol> KaDeclarationSymbol.getExpectsForActualParent(
         actualParent: P?,
         transformer: (P) -> R?,
     ): List<R> {
+		log.debug(">>> Entering getExpectsForActualParent(actualParent={},transformer={})", actualParent, transformer)
         return (actualParent as? KaDeclarationSymbol)?.let { getExpectsForActual(it) }
             .orEmpty()
             .filterIsInstance<P>()
+		log.debug("<<< Exiting getExpectsForActualParent(actualParent={},transformer={})", actualParent, transformer)
             .mapNotNull(transformer)
     }
 
@@ -667,11 +735,13 @@ internal class KaFirSymbolRelationProvider(
         actualModule: KaModule,
         expectDeclarationProvider: KotlinDeclarationProvider,
     ): List<FirClassLikeSymbol<*>> {
+		log.debug(">>> Entering computeExpectsForLibraryClass(actualSymbol={},actualModule={},expectDeclarationProvider={})", actualSymbol, actualModule, expectDeclarationProvider)
         val implementingPlatform = actualModule.targetPlatform
 
         // Even for a type alias, the 'expect' counterpart will be a class ('expect typealias' is prohibited)
         val declarations = expectDeclarationProvider.getAllClassesByClassId(actualSymbol.classId)
 
+		log.debug("<<< Exiting computeExpectsForLibraryClass(actualSymbol={},actualModule={},expectDeclarationProvider={})", actualSymbol, actualModule, expectDeclarationProvider)
         return buildList {
             for (declaration in declarations) {
                 if (!declaration.isExpectDeclaration()) {
@@ -694,6 +764,9 @@ internal class KaFirSymbolRelationProvider(
     private fun computeExpectsForLibraryCallable(
         actualSymbol: FirCallableSymbol<*>,
         actualModule: KaModule,
+		log.debug(">>> Entering computeExpectsForLibraryCallable(actualSymbol={},actualModule={},expectDeclarationProvider={})", actualSymbol, actualModule, expectDeclarationProvider)
+		log.debug("computeExpectsForLibraryCallable(actualSymbol={},actualModule={},expectDeclarationProvider={}): allowedWritingMemberExpectForActualMapping → {}", actualSymbol, actualModule, expectDeclarationProvider, allowedWritingMemberExpectForActualMapping)
+		log.debug("<<< Exiting computeExpectsForLibraryCallable(actualSymbol={},actualModule={},expectDeclarationProvider={})", actualSymbol, actualModule, expectDeclarationProvider)
         expectDeclarationProvider: KotlinDeclarationProvider,
     ): List<FirCallableSymbol<*>> {
         @OptIn(ClassIdBasedLocality::class)
@@ -710,6 +783,7 @@ internal class KaFirSymbolRelationProvider(
         )
 
         fun handle(expectSymbol: FirCallableSymbol<*>, expectClass: FirRegularClassSymbol?, actualClass: FirRegularClassSymbol?) {
+			log.debug(">>> Entering handle(expectSymbol={},expectClass={},actualClass={})", expectSymbol, expectClass, actualClass)
             when {
                 expectSymbol == actualSymbol -> {
                     /** Found the same symbol (possible as [expectDeclarationProvider] contains the [actualSymbol]. */
@@ -727,6 +801,7 @@ internal class KaFirSymbolRelationProvider(
             if (compatibility == ExpectActualMatchingCompatibility.MatchedSuccessfully) {
                 result.add(expectSymbol)
             }
+			log.debug("<<< Exiting handle(expectSymbol={},expectClass={},actualClass={})", expectSymbol, expectClass, actualClass)
         }
 
         if (callableId.classId != null) {
@@ -743,10 +818,12 @@ internal class KaFirSymbolRelationProvider(
                 }
 
                 fun FirScope.processRelevantDeclarations(processor: (FirCallableSymbol<*>) -> Unit) {
+					log.debug(">>> Entering processRelevantDeclarations(processor={})", processor)
                     when (actualSymbol) {
                         is FirFunctionSymbol -> processFunctionsByName(actualSymbol.name, processor)
                         is FirPropertySymbol -> processPropertiesByName(actualSymbol.name, processor)
                     }
+					log.debug("<<< Exiting processRelevantDeclarations(processor={})", processor)
                 }
 
                 when {
@@ -786,11 +863,13 @@ internal class KaFirSymbolRelationProvider(
     }
 
     override fun sealedClassInheritors(symbol: KaNamedClassSymbol): List<KaNamedClassSymbol> = withValidityAssertion {
+		log.debug(">>> Entering sealedClassInheritors(symbol={})", symbol)
         require(symbol.modality == KaSymbolModality.SEALED)
         require(symbol is KaFirNamedClassSymbol)
 
         val inheritorClassIds = symbol.firSymbol.fir.getSealedClassInheritors(analysisSession.firSession)
 
+		log.debug("<<< Exiting sealedClassInheritors(symbol={})", symbol)
         return with(analysisSession) {
             inheritorClassIds.mapNotNull { findClass(it) as? KaNamedClassSymbol }
         }
@@ -801,6 +880,7 @@ internal class KaFirSymbolRelationProvider(
         other: KaFunctionSymbol,
         targetPlatform: TargetPlatform,
     ): Boolean = withValidityAssertion {
+		log.debug(">>> Entering hasConflictingSignatureWith(symbol={},other={},targetPlatform={})", symbol, other, targetPlatform)
         val thisFirSymbol = symbol.firSymbol
         val otherFirSymbol = other.firSymbol
 
@@ -840,6 +920,7 @@ internal class KaFirSymbolRelationProvider(
 
         val overloadabilityHelper = analysisSession.firSession.declarationOverloadabilityHelper
 
+		log.debug("<<< Exiting hasConflictingSignatureWith(symbol={},other={},targetPlatform={})", symbol, other, targetPlatform)
         return if (analysisSession.firSession.languageVersionSettings.supportsFeature(LanguageFeature.ContextParameters)) {
             overloadabilityHelper.getContextParameterShadowing(thisFirSymbol, otherFirSymbol) == BothWays
         } else {
@@ -852,10 +933,12 @@ internal class KaFirSymbolRelationProvider(
 }
 
 private fun ImplementationStatus.toKaImplementationState(): KaCallableImplementationState = when (this) {
+	log.debug(">>> Entering toKaImplementationState()")
     ImplementationStatus.NOT_IMPLEMENTED -> KaCallableMissingImplementationStateImpl
     ImplementationStatus.VAR_IMPLEMENTED_BY_VAL -> KaCallableExplicitImplementationStateImpl(isComplete = false)
     ImplementationStatus.AMBIGUOUSLY_INHERITED -> KaCallableInheritedImplementationStateImpl(isAmbiguous = true, isOverridable = true)
     ImplementationStatus.INHERITED_OR_SYNTHESIZED -> KaCallableInheritedImplementationStateImpl(isAmbiguous = false, isOverridable = true)
     ImplementationStatus.ALREADY_IMPLEMENTED -> KaCallableExplicitImplementationStateImpl(isComplete = true)
     ImplementationStatus.CANNOT_BE_IMPLEMENTED -> KaCallableInheritedImplementationStateImpl(isAmbiguous = false, isOverridable = false)
+	log.debug("<<< Exiting toKaImplementationState()")
 }

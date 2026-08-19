@@ -11,12 +11,16 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaCallableSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.fir.scopes.FirContainingNamesAwareScope
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal class KaFirDelegatedMemberScope(
     firScope: FirContainingNamesAwareScope,
     builder: KaSymbolByFirBuilder
 ) : KaFirDelegatingNamesAwareScope(firScope, builder) {
+	private val log = LoggerFactory.getLogger(KaFirDelegatedMemberScope::class.java)
     override fun callables(nameFilter: (Name) -> Boolean): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering callables(nameFilter={})", nameFilter)
+		log.debug("<<< Exiting callables(nameFilter={})", nameFilter)
         return super.callables(nameFilter).filter { it.origin == KaSymbolOrigin.DELEGATED }
     }
 

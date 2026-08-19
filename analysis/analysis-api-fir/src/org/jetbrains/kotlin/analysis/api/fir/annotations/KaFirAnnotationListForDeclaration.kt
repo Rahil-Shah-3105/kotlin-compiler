@@ -15,11 +15,13 @@ import org.jetbrains.kotlin.fir.FirSession
 import org.jetbrains.kotlin.fir.symbols.FirBasedSymbol
 import org.jetbrains.kotlin.fir.symbols.mightHaveAnnotations
 import org.jetbrains.kotlin.name.ClassId
+import org.slf4j.LoggerFactory
 
 internal class KaFirAnnotationListForDeclaration private constructor(
     val firSymbol: FirBasedSymbol<*>,
     private val builder: KaSymbolByFirBuilder,
 ) : AbstractList<KaAnnotation>(), KaAnnotationList {
+	private val log = LoggerFactory.getLogger(KaFirAnnotationListForDeclaration::class.java)
     private val backingAnnotations by lazy { annotations(firSymbol, builder) }
 
     override val token: KaLifetimeToken
@@ -29,6 +31,7 @@ internal class KaFirAnnotationListForDeclaration private constructor(
         get() = builder.rootSession
 
     override fun isEmpty(): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isEmpty()")
         // isEmpty check needs to be performed on an analyzed declaration
         // (annotations can move to a nested declaration after code analysis).
         // See 'FirTypeResolveTransformer.moveOrDeleteIrrelevantAnnotations()'
@@ -39,6 +42,9 @@ internal class KaFirAnnotationListForDeclaration private constructor(
         get() = withValidityAssertion { backingAnnotations.size }
 
     override fun iterator(): Iterator<KaAnnotation> = withValidityAssertion {
+		log.debug(">>> Entering iterator()")
+		log.debug(">>> Entering get(index={})", index)
+		log.debug("<<< Exiting get(index={})", index)
         return backingAnnotations.iterator()
     }
 
@@ -47,6 +53,8 @@ internal class KaFirAnnotationListForDeclaration private constructor(
     }
 
     override fun contains(classId: ClassId): Boolean = withValidityAssertion {
+		log.debug(">>> Entering contains(classId={})", classId)
+		log.debug("<<< Exiting contains(classId={})", classId)
         return hasAnnotation(firSymbol, classId, useSiteSession)
     }
 
@@ -61,8 +69,10 @@ internal class KaFirAnnotationListForDeclaration private constructor(
 
     companion object {
         fun create(firSymbol: FirBasedSymbol<*>, builder: KaSymbolByFirBuilder): KaAnnotationList = when {
+			log.debug(">>> Entering create(firSymbol={},builder={})", firSymbol, builder)
             firSymbol.mightHaveAnnotations -> KaFirAnnotationListForDeclaration(firSymbol, builder)
             else -> KaBaseEmptyAnnotationList(builder.token)
+			log.debug("<<< Exiting create(firSymbol={},builder={})", firSymbol, builder)
         }
     }
 }

@@ -15,15 +15,19 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
 import org.jetbrains.kotlin.fir.scopes.FirScope
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal abstract class KaFirBasedScope<S : FirScope>(
     internal val firScope: S,
     protected val builder: KaSymbolByFirBuilder,
 ) : KaBaseScope() {
+	private val log = LoggerFactory.getLogger(KaFirBasedScope::class.java)
     final override val token: KaLifetimeToken get() = builder.token
 
     override fun callables(nameFilter: (Name) -> Boolean): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering callables(nameFilter={})", nameFilter)
         firScope.getCallableSymbols(getPossibleCallableNames().filter(nameFilter), builder)
+		log.debug("<<< Exiting callables(nameFilter={})", nameFilter)
     }
 
     override fun callables(names: Collection<Name>): Sequence<KaCallableSymbol> = withValidityAssertion {
@@ -31,7 +35,9 @@ internal abstract class KaFirBasedScope<S : FirScope>(
     }
 
     override fun classifiers(nameFilter: (Name) -> Boolean): Sequence<KaClassifierSymbol> = withValidityAssertion {
+		log.debug(">>> Entering classifiers(nameFilter={})", nameFilter)
         firScope.getClassifierSymbols(getPossibleClassifierNames().filter(nameFilter), builder)
+		log.debug("<<< Exiting classifiers(nameFilter={})", nameFilter)
     }
 
     override fun classifiers(names: Collection<Name>): Sequence<KaClassifierSymbol> = withValidityAssertion {
@@ -44,7 +50,9 @@ internal abstract class KaFirBasedScope<S : FirScope>(
         }
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
         emptySequence()
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 }
 

@@ -17,12 +17,16 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaFunctionSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaVariableSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirFunctionSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirVariableSymbol
+import org.slf4j.LoggerFactory
 
 internal class KaFirSignatureSubstitutor(
     override val analysisSessionProvider: () -> KaFirSession
 ) : KaBaseSignatureSubstitutor<KaFirSession>(), KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirSignatureSubstitutor::class.java)
     override fun <S : KaFunctionSymbol> asSignature(symbol: S): KaFunctionSignature<S> = symbol.withValidityAssertion {
+		log.debug(">>> Entering asSignature(symbol={})", symbol)
         val firSymbol = (symbol as KaFirSymbol<*>).firSymbol as FirFunctionSymbol<*>
+		log.debug("<<< Exiting asSignature(symbol={})", symbol)
         return KaFirFunctionDummySignature<S>(analysisSession.token, firSymbol, analysisSession.firSymbolBuilder)
     }
 

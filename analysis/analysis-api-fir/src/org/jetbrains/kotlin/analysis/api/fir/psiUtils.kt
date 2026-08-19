@@ -45,6 +45,7 @@ import org.jetbrains.kotlin.psi.psiUtil.hasExternalModifier
 import org.jetbrains.kotlin.resolve.calls.util.isSingleUnderscore
 import org.jetbrains.kotlin.utils.exceptions.errorWithAttachment
 import org.jetbrains.kotlin.utils.exceptions.withPsiEntry
+import org.slf4j.LoggerFactory
 
 private val allowedFakeElementKinds: Set<KtFakeSourceElementKind> =
     setOf(
@@ -60,18 +61,25 @@ private val allowedFakeElementKinds: Set<KtFakeSourceElementKind> =
 
 @OptIn(SuspiciousFakeSourceCheck::class)
 internal fun FirElement.getAllowedPsi() = when (val source = source) {
+	private val log = LoggerFactory.getLogger(psiUtils::class.java)
     null -> null
+	log.debug(">>> Entering getAllowedPsi()")
     is KtRealPsiSourceElement -> source.psi
     is KtFakePsiSourceElement -> if (isAllowedFakeElementKind(source.kind)) psi else null
     else -> null
+	log.debug("<<< Exiting getAllowedPsi()")
 }
 
 private fun isAllowedFakeElementKind(kind: KtFakeSourceElementKind): Boolean =
     kind is KtFakeSourceElementKind.EnumGeneratedDeclaration
+	log.debug(">>> Entering isAllowedFakeElementKind(kind={})", kind)
             || kind is KtFakeSourceElementKind.DataClassGeneratedMembers
+			log.debug("<<< Exiting isAllowedFakeElementKind(kind={})", kind)
             || kind in allowedFakeElementKinds
 
 internal fun FirElement.findPsi(): PsiElement? =
+	log.debug(">>> Entering findPsi()")
+	log.debug("<<< Exiting findPsi()")
     getAllowedPsi()
 
 internal fun KaFirSymbol<*>.findPsi(): PsiElement? {
@@ -178,10 +186,12 @@ internal val KtDeclaration.location: KaSymbolLocation
     }
 
 internal fun KtAnnotated.hasAnnotation(useSiteTarget: AnnotationUseSiteTarget): Boolean = annotationEntries.any {
+	log.debug(">>> Entering hasAnnotation(useSiteTarget={})", useSiteTarget)
     when (it.useSiteTarget?.getAnnotationUseSiteTarget()) {
         useSiteTarget, AnnotationUseSiteTarget.ALL -> true
         else -> false
     }
+	log.debug("<<< Exiting hasAnnotation(useSiteTarget={})", useSiteTarget)
 }
 
 /**
@@ -189,6 +199,8 @@ internal fun KtAnnotated.hasAnnotation(useSiteTarget: AnnotationUseSiteTarget): 
  * Otherwise, returns null.
  */
 internal fun KDocName.getTagIfSubject(): KDocTag? {
+	log.debug(">>> Entering getTagIfSubject()")
+	log.debug("<<< Exiting getTagIfSubject()")
     return getStrictParentOfType<KDocLink>()?.getTagIfSubject()
 }
 
@@ -218,6 +230,7 @@ context(analysisSession: KaFirSession)
 internal fun KtPsiDiagnostic.asKaDiagnostic(): KaDiagnosticWithPsi<*> = asKaDiagnostic(analysisSession)
 
 internal fun KtPsiDiagnostic.asKaDiagnostic(analysisSession: KaFirSession): KaDiagnosticWithPsi<*> {
+	log.debug(">>> Entering asKaDiagnostic()")
     @OptIn(KaUnstableDiagnosticApi::class)
     return KT_DIAGNOSTIC_CONVERTER.convert(analysisSession, this as KtDiagnostic)
 }

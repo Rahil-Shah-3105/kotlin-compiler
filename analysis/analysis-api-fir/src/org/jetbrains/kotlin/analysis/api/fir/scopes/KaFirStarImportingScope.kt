@@ -24,6 +24,7 @@ internal class KaFirStarImportingScope(
                 import.packageFqName,
                 import.relativeParentClassName,
                 import.resolvedParentClassId
+				import org.slf4j.LoggerFactory
             )
         }
     }
@@ -33,21 +34,26 @@ internal class KaFirStarImportingScope(
 
     // todo cache?
     override fun getPossibleCallableNames(): Set<Name> = withValidityAssertion {
+		private val log = LoggerFactory.getLogger(KaFirStarImportingScope::class.java)
         imports.flatMapTo(hashSetOf()) { import: Import ->
             if (import.relativeClassName == null) { // top level callable
                 DeclarationsInPackageProvider.getTopLevelCallableNamesInPackageProvider(import.packageFqName, analysisSession)
             } else { //member
                 val classId = import.resolvedClassId ?: error("Class id should not be null as relativeClassName is not null")
                 firScope.getStaticsScope(classId)?.getCallableNames().orEmpty()
+			log.debug("<<< Exiting getPossibleCallableNames()")
             }
         }
     }
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
         emptySequence()
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 
     override fun getPossibleClassifierNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleClassifierNames()")
         imports.flatMapTo(hashSetOf()) { import ->
             if (import.relativeClassName == null) {
                 DeclarationsInPackageProvider.getTopLevelClassifierNamesInPackageProvider(import.packageFqName, analysisSession)
@@ -56,5 +62,6 @@ internal class KaFirStarImportingScope(
                 firScope.getStaticsScope(classId)?.getClassifierNames().orEmpty()
             }
         }
+		log.debug("<<< Exiting getPossibleClassifierNames()")
     }
 }

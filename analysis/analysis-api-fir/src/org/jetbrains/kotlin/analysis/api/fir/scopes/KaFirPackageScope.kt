@@ -16,11 +16,13 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
 import org.jetbrains.kotlin.fir.scopes.impl.FirPackageMemberScope
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal class KaFirPackageScope(
     private val fqName: FqName,
     private val analysisSession: KaFirSession,
 ) : KaBaseScope() {
+	private val log = LoggerFactory.getLogger(KaFirPackageScope::class.java)
     override val token: KaLifetimeToken get() = analysisSession.token
 
     private val firScope: FirPackageMemberScope by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -28,15 +30,21 @@ internal class KaFirPackageScope(
     }
 
     override fun getPossibleCallableNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleCallableNames()")
         DeclarationsInPackageProvider.getTopLevelCallableNamesInPackageProvider(fqName, analysisSession)
+		log.debug("<<< Exiting getPossibleCallableNames()")
     }
 
     override fun getPossibleClassifierNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleClassifierNames()")
         DeclarationsInPackageProvider.getTopLevelClassifierNamesInPackageProvider(fqName, analysisSession)
+		log.debug("<<< Exiting getPossibleClassifierNames()")
     }
 
     override fun callables(nameFilter: (Name) -> Boolean): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering callables(nameFilter={})", nameFilter)
         firScope.getCallableSymbols(getPossibleCallableNames().filter(nameFilter), analysisSession.firSymbolBuilder)
+		log.debug("<<< Exiting callables(nameFilter={})", nameFilter)
     }
 
     override fun callables(names: Collection<Name>): Sequence<KaCallableSymbol> = withValidityAssertion {
@@ -44,7 +52,9 @@ internal class KaFirPackageScope(
     }
 
     override fun classifiers(nameFilter: (Name) -> Boolean): Sequence<KaClassifierSymbol> = withValidityAssertion {
+		log.debug(">>> Entering classifiers(nameFilter={})", nameFilter)
         firScope.getClassifierSymbols(getPossibleClassifierNames().filter(nameFilter), analysisSession.firSymbolBuilder)
+		log.debug("<<< Exiting classifiers(nameFilter={})", nameFilter)
     }
 
     override fun classifiers(names: Collection<Name>): Sequence<KaClassifierSymbol> = withValidityAssertion {
@@ -55,6 +65,7 @@ internal class KaFirPackageScope(
         get() = withValidityAssertion { emptySequence() }
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
         sequence {
             analysisSession.useSitePackageProvider.getSubpackageNames(fqName, analysisSession.targetPlatform).forEach { name ->
                 if (nameFilter(name)) {
@@ -62,5 +73,6 @@ internal class KaFirPackageScope(
                 }
             }
         }
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 }

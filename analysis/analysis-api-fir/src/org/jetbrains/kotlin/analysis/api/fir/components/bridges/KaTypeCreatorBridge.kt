@@ -19,24 +19,33 @@ import org.jetbrains.kotlin.analysis.api.types.KaStarTypeProjection
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.analysis.api.types.KaTypeParameterType
 import org.jetbrains.kotlin.name.ClassId
+import org.slf4j.LoggerFactory
 
 @OptIn(KaExperimentalApi::class)
 internal class KaTypeCreatorBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaTypeCreator {
+	private val log = LoggerFactory.getLogger(KaTypeCreatorBridge::class.java)
     private val proxy: KaInternalsTypeCreator
         get() = analysisSession.legacyTypeCreator
 
     override fun buildClassType(classId: ClassId, init: KaClassTypeBuilder.() -> Unit): KaType =
+		log.debug(">>> Entering buildClassType(classId={},init={})", classId, init)
+		log.debug("<<< Exiting buildClassType(classId={},init={})", classId, init)
+		log.debug("<<< Exiting buildClassType(symbol={},init={})", symbol, init)
         proxy.buildClassType(classId, init)
 
     override fun buildClassType(symbol: KaClassLikeSymbol, init: KaClassTypeBuilder.() -> Unit): KaType =
         proxy.buildClassType(symbol, init)
 
     override fun buildArrayType(elementType: KaType, init: KaArrayTypeBuilder.() -> Unit): KaType =
+		log.debug(">>> Entering buildArrayType(elementType={},init={})", elementType, init)
+		log.debug("<<< Exiting buildArrayType(elementType={},init={})", elementType, init)
         proxy.buildArrayType(elementType, init)
 
     override fun buildVarargArrayType(elementType: KaType): KaType =
+		log.debug(">>> Entering buildVarargArrayType(elementType={})", elementType)
+		log.debug("<<< Exiting buildVarargArrayType(elementType={})", elementType)
         proxy.buildVarargArrayType(elementType)
 
     override fun buildTypeParameterType(
@@ -45,4 +54,6 @@ internal class KaTypeCreatorBridge(
     ): KaTypeParameterType = proxy.buildTypeParameterType(symbol, init)
 
     override fun buildStarTypeProjection(): KaStarTypeProjection = proxy.buildStarTypeProjection()
+	log.debug(">>> Entering buildStarTypeProjection()")
+	log.debug("<<< Exiting buildStarTypeProjection()")
 }

@@ -38,22 +38,27 @@ import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtValueArgument
 import org.jetbrains.kotlin.resolve.ArrayFqNames
+import org.slf4j.LoggerFactory
 
 internal object FirAnnotationValueConverter {
+	private val log = LoggerFactory.getLogger(FirAnnotationValueConverter::class.java)
     fun toNamedConstantValue(
         analysisSession: KaSession,
         argumentMapping: Map<Name, FirExpression>,
         builder: KaSymbolByFirBuilder,
     ): List<KaNamedAnnotationValue> = argumentMapping.map { [name, expression] ->
+		log.debug(">>> Entering toNamedConstantValue(analysisSession={},argumentMapping=<redacted>,builder={})", analysisSession, builder)
         KaBaseNamedAnnotationValue(
             name,
             expression.convertConstantExpression(builder) ?: KaUnsupportedAnnotationValueImpl(analysisSession.token),
         )
+		log.debug("<<< Exiting toNamedConstantValue(analysisSession={},argumentMapping=<redacted>,builder={})", analysisSession, builder)
     }
 
     private fun FirLiteralExpression.convertConstantExpression(
         analysisSession: KaSession
     ): KaAnnotationValue.ConstantValue? {
+		log.debug(">>> Entering convertConstantExpression(analysisSession={})", analysisSession)
         val expression = psi as? KtElement
 
         @OptIn(UnresolvedExpressionTypeAccess::class)
@@ -77,6 +82,7 @@ internal object FirAnnotationValueConverter {
             else -> null
         }
 
+		log.debug("<<< Exiting convertConstantExpression(analysisSession={})", analysisSession)
         return constantValue?.let { KaConstantAnnotationValueImpl(it, analysisSession.token) }
     }
 
@@ -96,6 +102,8 @@ internal object FirAnnotationValueConverter {
 
     fun toConstantValue(
         firExpression: FirExpression,
+		log.debug(">>> Entering toConstantValue(firExpression={},builder={})", firExpression, builder)
+		log.debug("<<< Exiting toConstantValue(firExpression={},builder={})", firExpression, builder)
         builder: KaSymbolByFirBuilder,
     ): KaAnnotationValue? = firExpression.convertConstantExpression(builder)
 
@@ -205,8 +213,13 @@ internal object FirAnnotationValueConverter {
         annotationSymbol: FirRegularClassSymbol,
         argumentMapping: Map<Name, FirExpression>
     ): KaAnnotationValue? {
+		log.debug(">>> Entering createNestedAnnotation(builder={},psi={},annotationSymbol={},argumentMapping=<redacted>)", builder, psi, annotationSymbol)
         val primaryConstructor = annotationSymbol.findAnnotationConstructor(session = builder.rootSession) ?: return null
         val token = builder.analysisSession.token
+		log.debug("createNestedAnnotation(builder={},psi={},annotationSymbol={},argumentMapping=<redacted>): classId → {}", builder, psi, annotationSymbol, classId)
+		log.debug("createNestedAnnotation(builder={},psi={},annotationSymbol={},argumentMapping=<redacted>): lazyArguments → {}", builder, psi, annotationSymbol, lazyArguments)
+		log.debug("createNestedAnnotation(builder={},psi={},annotationSymbol={},argumentMapping=<redacted>): constructorSymbol → {}", builder, psi, annotationSymbol, constructorSymbol)
+		log.debug("<<< Exiting createNestedAnnotation(builder={},psi={},annotationSymbol={},argumentMapping=<redacted>)", builder, psi, annotationSymbol)
         return KaNestedAnnotationAnnotationValueImpl(
             KaAnnotationImpl(
                 classId = annotationSymbol.classId,
@@ -226,9 +239,11 @@ internal object FirAnnotationValueConverter {
         this as? KtCallElement ?: (this as? KtDotQualifiedExpression)?.selectorExpression as? KtCallElement
 
     private fun computeErrorCallClassId(call: FirGetClassCall): ClassId? {
+		log.debug(">>> Entering computeErrorCallClassId(call={})", call)
         val qualifierParts = mutableListOf<String?>()
 
         fun process(expression: FirExpression) {
+			log.debug(">>> Entering process(expression={})", expression)
             val errorType = expression.resolvedType as? ConeErrorType
             val unresolvedName = when (val diagnostic = errorType?.diagnostic) {
                 is ConeUnresolvedTypeQualifierError -> diagnostic.qualifier
@@ -239,6 +254,7 @@ internal object FirAnnotationValueConverter {
             if (errorType != null && expression is FirPropertyAccessExpression) {
                 expression.explicitReceiver?.let { process(it) }
             }
+			log.debug("<<< Exiting process(expression={})", expression)
         }
 
         process(call.argument)
@@ -251,6 +267,7 @@ internal object FirAnnotationValueConverter {
             }
         }
 
+		log.debug("<<< Exiting computeErrorCallClassId(call={})", call)
         return null
     }
 }

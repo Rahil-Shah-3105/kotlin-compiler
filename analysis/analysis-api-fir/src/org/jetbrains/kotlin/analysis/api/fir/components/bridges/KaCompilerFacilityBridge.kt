@@ -14,6 +14,7 @@ import org.jetbrains.kotlin.analysis.api.compilation.KaCompilationResult as KaNe
 import org.jetbrains.kotlin.analysis.api.compilation.compile as compileEndpoint
 import org.jetbrains.kotlin.analysis.api.compilation.createCompilationOptions as createCompilationOptionsEndpoint
 import org.jetbrains.kotlin.analysis.api.compilation.modify as modifyEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaCompilerFacility] surface through the new public `context(session: KaSession)`
@@ -27,37 +28,52 @@ import org.jetbrains.kotlin.analysis.api.compilation.modify as modifyEndpoint
 internal class KaCompilerFacilityBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaCompilerFacility {
+	private val log = LoggerFactory.getLogger(KaCompilerFacilityBridge::class.java)
     @Throws(KaCodeCompilationException::class)
     override fun compile(file: KtFile, options: KaCompilationOptions): KaCompilationResult =
         context(analysisSession) {
+			log.debug(">>> Entering compile(file={},options={})", file, options)
             try {
                 compileEndpoint(file, options).toLegacyResult()
             } catch (e: KaNewCodeCompilationException) {
+				log.error("Exception in compile(file={},options={}): {}", file, options, e.message, e)
+			log.debug("<<< Exiting compile(file={},options={})", file, options)
                 throw KaCodeCompilationException(e.cause ?: e)
             }
         }
 
     override fun createCompilationOptions(init: KaCompilationOptionsBuilder.() -> Unit): KaCompilationOptions =
         context(analysisSession) {
+			log.debug(">>> Entering createCompilationOptions(init={})", init)
             createCompilationOptionsEndpoint { (this as KaCompilationOptionsBuilder).init() } as KaCompilationOptions
+			log.debug("<<< Exiting createCompilationOptions(init={})", init)
         }
 
     override fun KaCompilationOptions.modify(init: KaCompilationOptionsBuilder.() -> Unit): KaCompilationOptions =
         context(analysisSession) {
+			log.debug(">>> Entering modify(init={})", init)
             this@modify.modifyEndpoint { (this as KaCompilationOptionsBuilder).init() } as KaCompilationOptions
+			log.debug("<<< Exiting modify(init={})", init)
         }
 }
 
 private fun KaNewCompilationResult.toLegacyResult(): KaCompilationResult =
     when (this) {
+		log.debug(">>> Entering toLegacyResult()")
         is KaNewCompilationResult.Success -> KaCompilationResult.Success(
             output = output.map { it as KaCompiledFile },
             capturedValues = capturedValues,
             canBeCached = canBeCached,
             mutedExceptions = mutedExceptions,
         )
+		log.debug("toLegacyResult(): capturedValues → {}", capturedValues)
+		log.debug("toLegacyResult(): mutedExceptions → {}", mutedExceptions)
+		log.debug("toLegacyResult(): canBeCached → {}", canBeCached)
+		log.debug("toLegacyResult(): output → {}", output)
+		log.debug("toLegacyResult(): errors → {}", errors)
         is KaNewCompilationResult.Failure -> KaCompilationResult.Failure(
             errors = errors,
             mutedExceptions = mutedExceptions,
         )
+		log.debug("<<< Exiting toLegacyResult()")
     }

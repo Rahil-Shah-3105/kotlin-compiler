@@ -13,12 +13,14 @@ import org.jetbrains.kotlin.analysis.api.lifetime.KaLifetimeToken
 import org.jetbrains.kotlin.analysis.api.types.KaType
 import org.jetbrains.kotlin.fir.BuiltinTypes
 import org.jetbrains.kotlin.fir.types.impl.FirImplicitBuiltinTypeRef
+import org.slf4j.LoggerFactory
 
 internal class KaFirBuiltInTypes(
     builtinTypes: BuiltinTypes,
     private val builder: KaSymbolByFirBuilder,
     override val token: KaLifetimeToken,
 ) : KaBuiltinTypes() {
+private val log = LoggerFactory.getLogger(KaFirBuiltInTypes::class.java)
 
     override val int: KaType by cachedBuiltin(builtinTypes.intType)
     override val long: KaType by cachedBuiltin(builtinTypes.longType)
@@ -43,6 +45,8 @@ internal class KaFirBuiltInTypes(
     override val annotationType: KaType by cachedBuiltin(builtinTypes.annotationType)
 
     private fun cachedBuiltin(builtinTypeRef: FirImplicitBuiltinTypeRef): ValidityAwareCachedValue<KaType> = cached {
+		log.debug(">>> Entering cachedBuiltin(builtinTypeRef={})", builtinTypeRef)
         builder.typeBuilder.buildKtType(builtinTypeRef)
+		log.debug("<<< Exiting cachedBuiltin(builtinTypeRef={})", builtinTypeRef)
     }
 }

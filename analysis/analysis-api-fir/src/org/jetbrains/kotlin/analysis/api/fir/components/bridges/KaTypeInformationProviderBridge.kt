@@ -33,6 +33,7 @@ import org.jetbrains.kotlin.analysis.api.types.isMarkedNullable as isMarkedNulla
 import org.jetbrains.kotlin.analysis.api.types.isNestedArray as isNestedArrayEndpoint
 import org.jetbrains.kotlin.analysis.api.types.isNullable as isNullableEndpoint
 import org.jetbrains.kotlin.analysis.api.types.isSuspendFunctionType as isSuspendFunctionTypeEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaTypeInformationProvider] surface through the new public `context(session: KaSession)` type-information endpoints,
@@ -47,6 +48,7 @@ import org.jetbrains.kotlin.analysis.api.types.isSuspendFunctionType as isSuspen
 internal class KaTypeInformationProviderBridge(
     override val analysisSessionProvider: () -> KaSession,
 ) : KaBaseSessionComponent<KaSession>(), KaTypeInformationProvider {
+	private val log = LoggerFactory.getLogger(KaTypeInformationProviderBridge::class.java)
     override val KaType.isDenotable: Boolean
         get() = context(analysisSession) { isDenotableEndpoint }
 
@@ -184,7 +186,9 @@ internal class KaTypeInformationProviderBridge(
         replaceWith = ReplaceWith("this.classId == classId", "org.jetbrains.kotlin.analysis.api.types.classId")
     )
     override fun KaType.isClassType(classId: ClassId): Boolean = context(analysisSession) {
+		log.debug(">>> Entering isClassType(classId={})", classId)
         this.classId == classId
+		log.debug("<<< Exiting isClassType(classId={})", classId)
     }
 
     override val KaType.isPrimitive: Boolean

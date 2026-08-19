@@ -30,6 +30,7 @@ import org.jetbrains.kotlin.psi.*
 import org.jetbrains.kotlin.utils.addIfNotNull
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import kotlin.reflect.KClass
+import org.slf4j.LoggerFactory
 
 /**
  * This is the former implementation of [KDocReferenceResolver], which was used before KT-76607.
@@ -38,6 +39,7 @@ import kotlin.reflect.KClass
  */
 @Suppress("DuplicatedCode")
 internal object ClassicKDocReferenceResolver {
+	private val log = LoggerFactory.getLogger(ClassicKDocReferenceResolver::class.java)
     /**
      * [symbol] is the symbol referenced by this resolve result.
      *
@@ -47,6 +49,8 @@ internal object ClassicKDocReferenceResolver {
     private data class ResolveResult(val symbol: KaSymbol, val receiverClassReference: KaClassLikeSymbol?)
 
     private fun KaSymbol.toResolveResult(receiverClassReference: KaClassLikeSymbol? = null): ResolveResult =
+		log.debug(">>> Entering toResolveResult(receiverClassReference={})", receiverClassReference)
+		log.debug("<<< Exiting toResolveResult(receiverClassReference={})", receiverClassReference)
         ResolveResult(symbol = this, receiverClassReference)
 
     /**
@@ -72,6 +76,7 @@ internal object ClassicKDocReferenceResolver {
         fullFqName: FqName,
         contextElement: KtElement,
     ): Collection<KaSymbol> {
+		log.debug(">>> Entering resolveKdocFqName(analysisSession={},selectedFqName={},fullFqName={},contextElement={})", analysisSession, selectedFqName, fullFqName, contextElement)
         with(analysisSession) {
             //ensure file context is provided for "non-physical" code as well
             val contextDeclarationOrSelf = PsiTreeUtil.getContextOfType(contextElement, KtDeclaration::class.java, false)
@@ -81,6 +86,7 @@ internal object ClassicKDocReferenceResolver {
             if (selectedFqName == fullFqName) return fullSymbolsResolved.mapTo(mutableSetOf()) { it.symbol }
             if (fullSymbolsResolved.isEmpty()) {
                 val parent = fullFqName.parent()
+				log.debug("<<< Exiting resolveKdocFqName(analysisSession={},selectedFqName={},fullFqName={},contextElement={})", analysisSession, selectedFqName, fullFqName, contextElement)
                 return resolveKdocFqName(analysisSession, selectedFqName, parent, contextDeclarationOrSelf)
             }
             val goBackSteps = fullFqName.pathSegments().size - selectedFqName.pathSegments().size
@@ -99,11 +105,13 @@ internal object ClassicKDocReferenceResolver {
      */
     context(_: KaSession)
     private fun findParentSymbol(resolveResult: ResolveResult, goBackSteps: Int, selectedFqName: FqName): KaSymbol? {
+		log.debug(">>> Entering findParentSymbol(resolveResult={},goBackSteps={},selectedFqName={})", resolveResult, goBackSteps, selectedFqName)
         return if (resolveResult.receiverClassReference != null) {
             findParentSymbol(resolveResult.receiverClassReference, goBackSteps - 1, selectedFqName)
         } else {
             findParentSymbol(resolveResult.symbol, goBackSteps, selectedFqName)
         }
+		log.debug("<<< Exiting findParentSymbol(resolveResult={},goBackSteps={},selectedFqName={})", resolveResult, goBackSteps, selectedFqName)
     }
 
     /**
@@ -131,12 +139,14 @@ internal object ClassicKDocReferenceResolver {
      */
     context(_: KaSession)
     private fun goToNthParent(symbol: KaDeclarationSymbol, steps: Int): KaDeclarationSymbol? {
+		log.debug(">>> Entering goToNthParent(symbol={},steps={})", symbol, steps)
         var currentSymbol = symbol
 
         repeat(steps) {
             currentSymbol = currentSymbol.containingDeclaration as? KaClassSymbol ?: return null
         }
 
+		log.debug("<<< Exiting goToNthParent(symbol={},steps={})", symbol, steps)
         return currentSymbol
     }
 
@@ -164,14 +174,18 @@ internal object ClassicKDocReferenceResolver {
             getSymbolsFromSyntheticProperty(fqName, contextElement).ifNotEmpty { return this }
         }
 
+		log.debug(">>> Entering getExtensionReceiverSymbolByThisQualifier(fqName={},contextElement={})", fqName, contextElement)
+		log.debug("<<< Exiting getExtensionReceiverSymbolByThisQualifier(fqName={},contextElement={})", fqName, contextElement)
         return emptyList()
     }
 
     context(_: KaSession)
     private fun getSymbolsFromSyntheticProperty(fqName: FqName, contextElement: KtElement): Collection<ResolveResult> {
+		log.debug(">>> Entering getSymbolsFromSyntheticProperty(fqName={},contextElement={})", fqName, contextElement)
         val getterNames = possibleGetMethodNames(fqName.shortNameOrSpecial())
         return getterNames.flatMap { getterName ->
             resolveKdocFqName(fqName.parent().child(getterName), contextElement, trySyntheticGetters = false)
+		log.debug("<<< Exiting getSymbolsFromSyntheticProperty(fqName={},contextElement={})", fqName, contextElement)
         }.filter {
             val symbolLocation = it.symbol.location
             val symbolOrigin = it.symbol.origin
@@ -208,9 +222,12 @@ internal object ClassicKDocReferenceResolver {
     context(_: KaSession)
     private fun getSymbolsFromScopes(
         fqName: FqName,
+		log.debug(">>> Entering getSymbolsFromScopes(fqName={},contextElement={})", fqName, contextElement)
+		log.debug("<<< Exiting getSymbolsFromScopes(fqName={},contextElement={})", fqName, contextElement)
         contextElement: KtElement
     ): Sequence<Collection<KaSymbol>> =
         sequence {
+			log.debug(">>> Entering getSymbolsFromScopes(fqName={},contextElement={})", fqName, contextElement)
             getSymbolsFromParentMemberScopes(fqName, contextElement).ifNotEmpty { yield(this) }
 
             val importScopeContext = contextElement.containingKtFile.importingScopeContext
@@ -238,11 +255,15 @@ internal object ClassicKDocReferenceResolver {
                 fqName,
                 KaScopeKind.DefaultStarImportingScope::class
             ).ifNotEmpty { yield(this) }
+			log.debug("<<< Exiting getSymbolsFromScopes(fqName={},contextElement={})", fqName, contextElement)
+			log.debug(">>> Entering getSymbolsFromImportingScope(scopeContext={},fqName={},acceptScopeKind={})", scopeContext, fqName, acceptScopeKind)
+			log.debug("<<< Exiting getSymbolsFromImportingScope(scopeContext={},fqName={},acceptScopeKind={})", scopeContext, fqName, acceptScopeKind)
         }
 
 
     context(_: KaSession)
     private fun getSymbolsFromDeclaration(name: Name, owner: KtDeclaration): List<KaSymbol> = buildList {
+		log.debug(">>> Entering getSymbolsFromDeclaration(name={},owner={})", name, owner)
         if (owner is KtNamedDeclaration) {
             if (owner.nameAsName == name) {
                 add(owner.symbol)
@@ -273,6 +294,7 @@ internal object ClassicKDocReferenceResolver {
         if (owner is KtClassOrObject) {
             owner.primaryConstructor?.let { addAll(getSymbolsFromDeclaration(name, it)) }
         }
+		log.debug("<<< Exiting getSymbolsFromDeclaration(name={},owner={})", name, owner)
     }
 
     /**
@@ -284,6 +306,7 @@ internal object ClassicKDocReferenceResolver {
      */
     context(_: KaSession)
     private fun getSymbolsFromParentMemberScopes(fqName: FqName, contextElement: KtElement): Collection<KaSymbol> {
+		log.debug(">>> Entering getSymbolsFromParentMemberScopes(fqName={},contextElement={})", fqName, contextElement)
         val declaration = PsiTreeUtil.getContextOfType(contextElement, KtDeclaration::class.java, false) ?: return emptyList()
         for (ktDeclaration in declaration.parentsOfType<KtDeclaration>(withSelf = true)) {
             if (fqName.pathSegments().size == 1) {
@@ -298,6 +321,7 @@ internal object ClassicKDocReferenceResolver {
                 if (symbolsFromScope.isNotEmpty()) return symbolsFromScope
             }
         }
+		log.debug("<<< Exiting getSymbolsFromParentMemberScopes(fqName={},contextElement={})", fqName, contextElement)
         return emptyList()
     }
 
@@ -306,21 +330,27 @@ internal object ClassicKDocReferenceResolver {
         listOfNotNull(
             symbol.combinedMemberScope,
             getCompanionObjectMemberScope(symbol),
+			log.debug(">>> Entering getCompositeCombinedMemberAndCompanionObjectScope(symbol={})", symbol)
+			log.debug("<<< Exiting getCompositeCombinedMemberAndCompanionObjectScope(symbol={})", symbol)
         ).asCompositeScope()
 
     context(_: KaSession)
     private fun getCompanionObjectMemberScope(symbol: KaDeclarationContainerSymbol): KaScope? {
         val namedClassSymbol = symbol as? KaNamedClassSymbol ?: return null
+		log.debug(">>> Entering getCompanionObjectMemberScope(symbol={})", symbol)
         val companionSymbol = namedClassSymbol.companionObject ?: return null
+		log.debug("<<< Exiting getCompanionObjectMemberScope(symbol={})", symbol)
         return companionSymbol.memberScope
     }
 
     context(_: KaSession)
     private fun getSymbolsFromPackageScope(fqName: FqName, contextElement: KtElement): Collection<KaDeclarationSymbol> {
+		log.debug(">>> Entering getSymbolsFromPackageScope(fqName={},contextElement={})", fqName, contextElement)
         val containingFile = contextElement.containingKtFile
         val packageFqName = containingFile.packageFqName
         val packageSymbol = findPackage(packageFqName) ?: return emptyList()
         val packageScope = packageSymbol.packageScope
+		log.debug("<<< Exiting getSymbolsFromPackageScope(fqName={},contextElement={})", fqName, contextElement)
         return getSymbolsFromMemberScope(fqName, packageScope)
     }
 
@@ -330,12 +360,15 @@ internal object ClassicKDocReferenceResolver {
         fqName: FqName,
         acceptScopeKind: KClass<out KaScopeKind>,
     ): Collection<KaDeclarationSymbol> {
+		log.debug(">>> Entering getSymbolsFromImportingScope(scopeContext={},fqName={},acceptScopeKind={})", scopeContext, fqName, acceptScopeKind)
         val importingScope = scopeContext.compositeScope { acceptScopeKind.java.isAssignableFrom(it::class.java) }
+		log.debug("<<< Exiting getSymbolsFromImportingScope(scopeContext={},fqName={},acceptScopeKind={})", scopeContext, fqName, acceptScopeKind)
         return getSymbolsFromMemberScope(fqName, importingScope)
     }
 
     context(_: KaSession)
     private fun getSymbolsFromMemberScope(fqName: FqName, scope: KaScope): Collection<KaDeclarationSymbol> {
+		log.debug(">>> Entering getSymbolsFromMemberScope(fqName={},scope={})", fqName, scope)
         val finalScope = fqName.pathSegments()
             .dropLast(1)
             .fold(scope) { currentScope, fqNamePart ->
@@ -347,15 +380,18 @@ internal object ClassicKDocReferenceResolver {
                     .asCompositeScope()
             }
 
+		log.debug("<<< Exiting getSymbolsFromMemberScope(fqName={},scope={})", fqName, scope)
         return finalScope.getAllSymbolsFromScopeByShortName(fqName)
     }
 
     private fun KaScope.getAllSymbolsFromScopeByShortName(fqName: FqName): Collection<KaDeclarationSymbol> {
+		log.debug(">>> Entering getAllSymbolsFromScopeByShortName(fqName={})", fqName)
         val shortName = fqName.shortName()
         return buildSet {
             addAll(callables(shortName))
             addAll(classifiers(shortName))
         }
+		log.debug("<<< Exiting getAllSymbolsFromScopeByShortName(fqName={})", fqName)
     }
 
     /**
@@ -375,6 +411,7 @@ internal object ClassicKDocReferenceResolver {
      */
     context(_: KaSession)
     private fun getTypeQualifiedExtensions(fqName: FqName, contextElement: KtElement): Collection<ResolveResult> {
+		log.debug(">>> Entering getTypeQualifiedExtensions(fqName={},contextElement={})", fqName, contextElement)
         if (fqName.isRoot) return emptyList()
         val extensionName = fqName.shortName()
 
@@ -388,6 +425,7 @@ internal object ClassicKDocReferenceResolver {
 
         return possibleReceiversLayers.first().flatMap { receiverClassSymbol ->
             val actualReceiverType = receiverClassSymbol.defaultType
+		log.debug("<<< Exiting getTypeQualifiedExtensions(fqName={},contextElement={})", fqName, contextElement)
             possibleExtensionsLayers.map { extensionSymbolsLayer ->
                 extensionSymbolsLayer.filter { callable ->
                     if (!callable.isExtension) return@filter false
@@ -409,13 +447,17 @@ internal object ClassicKDocReferenceResolver {
         name: Name, contextElement: KtElement
     ): Sequence<Collection<KaCallableSymbol>> =
         getSymbolsFromScopes(FqName.topLevel(name), contextElement).mapNotNull {
+			log.debug(">>> Entering getExtensionCallableSymbolsByShortName(name={},contextElement={})", name, contextElement)
             it.filterIsInstance<KaCallableSymbol>().filter { symbol -> symbol.isExtension }.ifEmpty { null }
+			log.debug("<<< Exiting getExtensionCallableSymbolsByShortName(name={},contextElement={})", name, contextElement)
         }
 
 
     context(_: KaSession)
     private fun getReceiverTypeCandidates(
         receiverTypeName: FqName,
+		log.debug(">>> Entering getReceiverTypeCandidates(receiverTypeName={},contextElement={})", receiverTypeName, contextElement)
+		log.debug("<<< Exiting getReceiverTypeCandidates(receiverTypeName={},contextElement={})", receiverTypeName, contextElement)
         contextElement: KtElement
     ): Sequence<Collection<KaClassLikeSymbol>> =
         getSymbolsFromScopes(receiverTypeName, contextElement).ifEmpty {
@@ -428,9 +470,11 @@ internal object ClassicKDocReferenceResolver {
 
     context(_: KaSession)
     private fun getNonImportedSymbolsByFullyQualifiedName(fqName: FqName): Collection<KaSymbol> = buildSet {
+		log.debug(">>> Entering getNonImportedSymbolsByFullyQualifiedName(fqName={})", fqName)
         generateNameInterpretations(fqName).forEach { interpretation ->
             collectSymbolsByFqNameInterpretation(interpretation, this@buildSet)
         }
+		log.debug("<<< Exiting getNonImportedSymbolsByFullyQualifiedName(fqName={})", fqName)
     }
 
     context(_: KaSession)
@@ -438,7 +482,9 @@ internal object ClassicKDocReferenceResolver {
         interpretation: FqNameInterpretation,
         consumer: MutableCollection<KaSymbol>,
     ) {
+		log.debug(">>> Entering collectSymbolsByFqNameInterpretation(interpretation={},consumer={})", interpretation, consumer)
         when (interpretation) {
+			log.debug("<<< Exiting collectSymbolsByFqNameInterpretation(interpretation={},consumer={})", interpretation, consumer)
             is FqNameInterpretation.FqNameInterpretationAsCallableId -> {
                 collectSymbolsByFqNameInterpretationAsCallableId(interpretation.callableId, consumer)
             }
@@ -455,19 +501,25 @@ internal object ClassicKDocReferenceResolver {
 
     context(_: KaSession)
     private fun collectSymbolsByPackage(packageFqName: FqName, consumer: MutableCollection<KaSymbol>) {
+		log.debug(">>> Entering collectSymbolsByPackage(packageFqName={},consumer={})", packageFqName, consumer)
         val symbol = findPackage(packageFqName)
         consumer.addIfNotNull(symbol)
+		log.debug("<<< Exiting collectSymbolsByPackage(packageFqName={},consumer={})", packageFqName, consumer)
     }
 
     context(_: KaSession)
     private fun collectSymbolsByClassId(classId: ClassId, consumer: MutableCollection<KaSymbol>) {
+		log.debug(">>> Entering collectSymbolsByClassId(classId={},consumer={})", classId, consumer)
         val symbol = findClassLike(classId)
         consumer.addIfNotNull(symbol)
+		log.debug("<<< Exiting collectSymbolsByClassId(classId={},consumer={})", classId, consumer)
     }
 
     context(_: KaSession)
     private fun collectSymbolsByFqNameInterpretationAsCallableId(
         callableId: CallableId,
+		log.debug(">>> Entering collectSymbolsByFqNameInterpretationAsCallableId(callableId={},consumer={})", callableId, consumer)
+		log.debug("<<< Exiting collectSymbolsByFqNameInterpretationAsCallableId(callableId={},consumer={})", callableId, consumer)
         consumer: MutableCollection<KaSymbol>,
     ) {
         when (val classId = callableId.classId) {
@@ -487,6 +539,7 @@ internal object ClassicKDocReferenceResolver {
 
 
     private fun generateNameInterpretations(fqName: FqName): Sequence<FqNameInterpretation> = sequence {
+		log.debug(">>> Entering generateNameInterpretations(fqName={})", fqName)
         val parts = fqName.pathSegments()
         if (parts.isEmpty()) {
             yield(FqNameInterpretation.create(packageParts = emptyList(), classParts = emptyList(), callable = null))
@@ -500,6 +553,9 @@ internal object ClassicKDocReferenceResolver {
                     callable = null,
                 )
             )
+			log.debug("generateNameInterpretations(fqName={}): callable → {}", fqName, callable)
+			log.debug("generateNameInterpretations(fqName={}): classParts → {}", fqName, classParts)
+			log.debug("generateNameInterpretations(fqName={}): packageParts → {}", fqName, packageParts)
 
             if (lastPackagePartIndexExclusive <= parts.size - 1) {
                 yield(
@@ -511,6 +567,7 @@ internal object ClassicKDocReferenceResolver {
                 )
             }
         }
+		log.debug("<<< Exiting generateNameInterpretations(fqName={})", fqName)
     }
 }
 
@@ -522,6 +579,7 @@ private sealed class FqNameInterpretation {
 
     companion object {
         fun create(packageParts: List<Name>, classParts: List<Name>, callable: Name?): FqNameInterpretation {
+			log.debug(">>> Entering create(packageParts={},classParts={},callable={})", packageParts, classParts, callable)
             val packageName = FqName.fromSegments(packageParts.map { it.asString() })
             val relativeClassName = FqName.fromSegments(classParts.map { it.asString() })
 
@@ -530,6 +588,7 @@ private sealed class FqNameInterpretation {
                 callable == null -> FqNameInterpretationAsClassId(ClassId(packageName, relativeClassName, isLocal = false))
                 else -> FqNameInterpretationAsCallableId(CallableId(packageName, relativeClassName.takeUnless { it.isRoot }, callable))
             }
+			log.debug("<<< Exiting create(packageParts={},classParts={},callable={})", packageParts, classParts, callable)
         }
     }
 }

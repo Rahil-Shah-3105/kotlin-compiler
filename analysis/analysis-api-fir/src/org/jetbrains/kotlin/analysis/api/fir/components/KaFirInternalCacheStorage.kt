@@ -19,6 +19,7 @@ import org.jetbrains.kotlin.analysis.api.resolution.KaSymbolResolutionAttempt
 import org.jetbrains.kotlin.analysis.low.level.api.fir.file.structure.LLFirInBlockModificationTracker
 import org.jetbrains.kotlin.analysis.low.level.api.fir.statistics.LLStatisticsService
 import org.jetbrains.kotlin.psi.KtElement
+import org.slf4j.LoggerFactory
 
 /**
  * This is a dedicated place for caches stored directly inside [KaSession].
@@ -29,6 +30,7 @@ import org.jetbrains.kotlin.psi.KtElement
  * In addition, this storage provides entry points like [softCachedValueWithPsiKey] to unify the UX.
  */
 internal class KaFirInternalCacheStorage(private val analysisSession: KaFirSession) {
+	private val log = LoggerFactory.getLogger(KaFirInternalCacheStorage::class.java)
     @KaCachedService
     private val statisticsService by lazy(LazyThreadSafetyMode.PUBLICATION) {
         LLStatisticsService.getInstance(project)
@@ -60,6 +62,8 @@ internal class KaFirInternalCacheStorage(private val analysisSession: KaFirSessi
      * [in-block modification][org.jetbrains.kotlin.analysis.low.level.api.fir.file.structure.LLFirDeclarationModificationService].
      */
     private inline fun <T> softCachedValueWithPsiKey(crossinline createValue: () -> T): CachedValue<T> {
+		log.debug(">>> Entering softCachedValueWithPsiKey(createValue={})", createValue)
+		log.debug("<<< Exiting softCachedValueWithPsiKey(createValue={})", createValue)
         return CachedValuesManager.getManager(project).createCachedValue {
             CachedValueProvider.Result(createValue(), LLFirInBlockModificationTracker.getInstance(project))
         }

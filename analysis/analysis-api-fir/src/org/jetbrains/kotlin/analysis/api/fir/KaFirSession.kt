@@ -36,6 +36,7 @@ import org.jetbrains.kotlin.fir.resolve.ScopeSession
 import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.platform.TargetPlatform
 import org.jetbrains.kotlin.utils.addIfNotNull
+import org.slf4j.LoggerFactory
 
 /**
  * The lifetime and validity of a cached [KaFirSession] depends on the lifetime of the underlying
@@ -83,6 +84,7 @@ private constructor(
     sourceProvider = KaSourceProviderBridge(analysisSessionProvider),
     kDocProvider = KaKDocProviderBridge(analysisSessionProvider),
 ) {
+	private val log = LoggerFactory.getLogger(KaFirSession::class.java)
     override val resolver: KaInternalsResolver =
         KaFirResolver(analysisSessionProvider)
 
@@ -208,6 +210,7 @@ private constructor(
             resolutionFacade: LLResolutionFacade,
             token: KaLifetimeToken,
         ): KaFirSession {
+			log.debug(">>> Entering createAnalysisSessionByResolutionFacade(resolutionFacade={},token=<redacted>)", resolutionFacade)
             token.assertIsValid()
             val useSiteModule = resolutionFacade.useSiteModule
             val useSiteSession = resolutionFacade.useSiteFirSession
@@ -221,6 +224,7 @@ private constructor(
 
             val resolutionScope = KaResolutionScope.forModule(useSiteModule)
 
+			log.debug("<<< Exiting createAnalysisSessionByResolutionFacade(resolutionFacade={},token=<redacted>)", resolutionFacade)
             return createSession {
                 KaFirSession(
                     resolutionFacade.project,

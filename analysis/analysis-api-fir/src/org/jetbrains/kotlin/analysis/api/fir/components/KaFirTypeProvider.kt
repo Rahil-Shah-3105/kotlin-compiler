@@ -61,24 +61,33 @@ internal class KaFirTypeProvider(
     override fun builtinTypes(): KaBuiltinTypes = cachedBuiltinTypes
 
     override fun approximateToDenotableSupertype(type: KaType, allowLocalDenotableTypes: Boolean): KaType? = withValidityAssertion {
+		log.debug(">>> Entering approximateToDenotableSupertype(type={},allowLocalDenotableTypes={})", type, allowLocalDenotableTypes)
         val coneType = type.coneType
+		log.debug(">>> Entering builtinTypes()")
         val approximatedConeType = PublicTypeApproximator.approximateToDenotableSupertype(
             coneType,
             rootModuleSession,
             approximateLocalTypes = true,
             shouldApproximateLocalType = { _, _ -> !allowLocalDenotableTypes }
         )
+		log.debug("approximateToDenotableSupertype(type={},allowLocalDenotableTypes={}): shouldApproximateLocalType → {}", type, allowLocalDenotableTypes, shouldApproximateLocalType)
+		log.debug("approximateToDenotableSupertype(type={},allowLocalDenotableTypes={}): approximateLocalTypes → {}", type, allowLocalDenotableTypes, approximateLocalTypes)
 
+		log.debug(">>> Entering type(typeReference={})", typeReference)
+		log.debug("<<< Exiting type(typeReference={})", typeReference)
+		log.debug("<<< Exiting approximateToDenotableSupertype(type={},allowLocalDenotableTypes={})", type, allowLocalDenotableTypes)
         return approximatedConeType?.asKaType()
     }
 
     override fun approximateToDenotableSubtype(type: KaType): KaType? = withValidityAssertion {
+		log.debug(">>> Entering approximateToDenotableSubtype(type={})", type)
         val coneType = type.coneType
         val approximatedConeType = PublicTypeApproximator.approximateToDenotableSubtype(
             coneType,
             rootModuleSession
         )
 
+		log.debug("<<< Exiting approximateToDenotableSubtype(type={})", type)
         return approximatedConeType?.asKaType()
     }
 
@@ -132,16 +141,20 @@ internal class KaFirTypeProvider(
     }
 
     override fun augmentedByWarningLevelAnnotations(type: KaType): KaType = withValidityAssertion {
+		log.debug(">>> Entering augmentedByWarningLevelAnnotations(type={})", type)
         require(type is KaFirType)
         val coneType = type.coneType
         val substitutor = EnhancedForWarningConeSubstitutor(typeContext)
         val enhancedConeType = substitutor.substituteOrNull(coneType)
 
+		log.debug("<<< Exiting augmentedByWarningLevelAnnotations(type={})", type)
         return enhancedConeType?.asKaType() ?: type
     }
 
     override fun defaultType(symbol: KaClassifierSymbol): KaType = withValidityAssertion {
+		log.debug(">>> Entering defaultType(symbol={})", symbol)
         with(analysisSession) {
+			log.error("Exception in defaultType(symbol={}): {}", symbol, e.message, e)
             val firSymbol = symbol.firSymbol
             val defaultConeType = when (firSymbol) {
                 is FirTypeParameterSymbol -> firSymbol.defaultType
@@ -153,11 +166,15 @@ internal class KaFirTypeProvider(
 
             defaultConeType.asKaType()
         }
+		log.debug("<<< Exiting defaultType(symbol={})", symbol)
     }
 
     override fun commonSupertype(types: Iterable<KaType>): KaType = withValidityAssertion {
+		log.debug(">>> Entering commonSupertype(types={})", types)
         val coneTypes = types.map { it.coneType }
         if (coneTypes.isEmpty()) {
+			log.warn("Throwing IllegalArgumentException from commonSupertype(types={})", types)
+		log.debug("<<< Exiting commonSupertype(types={})", types)
             throw IllegalArgumentException("Got no types")
         }
 
@@ -188,6 +205,7 @@ internal class KaFirTypeProvider(
      * in which code can be broken in the source file.
      */
     private fun handleUnexpectedFirElementError(fir: FirElement?, element: KtElement): KaErrorType {
+		log.debug(">>> Entering handleUnexpectedFirElementError(fir={},element={})", fir, element)
         val exception = InvalidFirElementTypeException(fir, element, emptyList())
         logger<KaFirTypeProvider>().error(exception)
 
@@ -197,7 +215,11 @@ internal class KaFirTypeProvider(
                 source = element.toKtPsiSourceElement(),
             )
         )
+		log.debug("handleUnexpectedFirElementError(fir={},element={}): source → {}", fir, element, source)
+		log.debug("handleUnexpectedFirElementError(fir={},element={}): reason → {}", fir, element, reason)
+		log.debug("handleUnexpectedFirElementError(fir={},element={}): diagnostic → {}", fir, element, diagnostic)
 
+		log.debug("<<< Exiting handleUnexpectedFirElementError(fir={},element={})", fir, element)
         return KaFirErrorType(coneErrorType, firSymbolBuilder)
     }
 
@@ -206,7 +228,9 @@ internal class KaFirTypeProvider(
      * When the type is declared in compiled code this is faster than building FIR from decompiled text.
      */
     private fun KtTypeReference.getFirBySymbols(): FirElement? {
+		log.debug(">>> Entering getFirBySymbols()")
         val parent = parent
+		log.debug("<<< Exiting getFirBySymbols()")
         return when {
             parent is KtParameter && parent.ownerDeclaration != null && parent.typeReference === this ->
                 parent.resolveToFirSymbolOfTypeSafe<FirValueParameterSymbol>(resolutionFacade, FirResolvePhase.TYPES)?.fir?.returnTypeRef
@@ -223,6 +247,7 @@ internal class KaFirTypeProvider(
 
             parent is KtConstructorCalleeExpression && parent.parent is KtAnnotationEntry -> {
                 fun getFirDeclaration(annotationEntry: KtAnnotationEntry, ktTypeReference: KtTypeReference): FirMemberDeclaration? {
+					log.debug(">>> Entering getFirDeclaration(annotationEntry={},ktTypeReference={})", annotationEntry, ktTypeReference)
                     if (annotationEntry.typeReference !== ktTypeReference) return null
                     val declaration = annotationEntry.parent?.parent as? KtNamedDeclaration ?: return null
                     return when {
@@ -240,9 +265,12 @@ internal class KaFirTypeProvider(
                         }
                         else -> null
                     }
+					log.debug("<<< Exiting getFirDeclaration(annotationEntry={},ktTypeReference={})", annotationEntry, ktTypeReference)
                 }
 
                 fun FirMemberDeclaration.findAnnotationTypeRef(annotationEntry: KtAnnotationEntry) = annotations.find {
+					log.debug(">>> Entering findAnnotationTypeRef(annotationEntry={})", annotationEntry)
+					log.debug("<<< Exiting findAnnotationTypeRef(annotationEntry={})", annotationEntry)
                     it.psi === annotationEntry
                 }?.annotationTypeRef
 
@@ -261,7 +289,9 @@ internal class KaFirTypeProvider(
     }
 
     override fun receiverType(expression: KtDoubleColonExpression): KaType? = withPsiValidityAssertion(expression) {
+		log.debug(">>> Entering receiverType(expression={})", expression)
         with(expression) {
+			log.error("Exception in receiverType(expression={}): {}", expression, e.message, e)
             when (val fir = getOrBuildFir(resolutionFacade)) {
                 is FirGetClassCall -> {
                     fir.resolvedType.getReceiverOfReflectionType()?.asKaType()
@@ -283,6 +313,7 @@ internal class KaFirTypeProvider(
                                 isMarkedNullable = explicitReceiver.isNullableLhsForCallableReference
                             )?.asKaType()
                                 ?: fir.resolvedType.getReceiverOfReflectionType()?.asKaType()
+								log.debug("receiverType(expression={}): isMarkedNullable → {}", expression, isMarkedNullable)
                         }
                         else -> {
                             fir.resolvedType.getReceiverOfReflectionType()?.asKaType()
@@ -292,20 +323,27 @@ internal class KaFirTypeProvider(
                 else -> handleUnexpectedFirElementError(fir, this@with)
             }
         }
+		log.debug("<<< Exiting receiverType(expression={})", expression)
     }
 
     private fun ConeKotlinType.getReceiverOfReflectionType(): ConeKotlinType? {
+		log.debug(">>> Entering getReceiverOfReflectionType()")
         if (this !is ConeClassLikeType) return null
         if (lookupTag.classId.packageFqName != StandardClassIds.BASE_REFLECT_PACKAGE) return null
+		log.debug("<<< Exiting getReceiverOfReflectionType()")
         return typeArguments.firstOrNull()?.type
     }
 
     override fun withNullability(type: KaType, isMarkedNullable: Boolean): KaType = withValidityAssertion {
+		log.debug(">>> Entering withNullability(type={},isMarkedNullable={})", type, isMarkedNullable)
         require(type is KaFirType)
+		log.debug("<<< Exiting withNullability(type={},isMarkedNullable={})", type, isMarkedNullable)
         return type.coneType.withNullability(isMarkedNullable, rootModuleSession.typeContext).asKaType()
     }
 
     override fun hasCommonSubtypeWith(type: KaType, that: KaType): Boolean = withValidityAssertion {
+		log.debug(">>> Entering hasCommonSubtypeWith(type={},that={})", type, that)
+		log.debug("<<< Exiting hasCommonSubtypeWith(type={},that={})", type, that)
         return analysisSession.firSession.typeContext.isCompatible(
             type.coneType,
             that.coneType
@@ -313,6 +351,7 @@ internal class KaFirTypeProvider(
     }
 
     override fun collectImplicitReceiverTypes(position: KtElement): List<KaType> = withPsiValidityAssertion(position) {
+		log.debug(">>> Entering collectImplicitReceiverTypes(position={})", position)
         val ktFile = position.containingKtFile
         val firFile = ktFile.getOrBuildFirFile(resolutionFacade)
 
@@ -321,13 +360,16 @@ internal class KaFirTypeProvider(
                 withPsiEntry("position", position)
             }
 
+		log.debug("<<< Exiting collectImplicitReceiverTypes(position={})", position)
         return context.towerDataContext.implicitValueStorage.implicitReceivers.map { it.type.asKaType() }
     }
 
     override fun directSupertypes(type: KaType, shouldApproximate: Boolean): Sequence<KaType> = withValidityAssertion {
+		log.debug(">>> Entering directSupertypes(type={},shouldApproximate={})", type, shouldApproximate)
         require(type is KaFirType)
 
         val substitution = ConeSupertypeCalculationMode.substitution(shouldApproximate)
+		log.debug("<<< Exiting directSupertypes(type={},shouldApproximate={})", type, shouldApproximate)
         return sequence {
             for (supertype in type.coneType.getDirectSupertypes(analysisSession.firSession, substitution)) {
                 yield(supertype.asKaType())
@@ -336,9 +378,11 @@ internal class KaFirTypeProvider(
     }
 
     override fun allSupertypes(type: KaType, shouldApproximate: Boolean): Sequence<KaType> = withValidityAssertion {
+		log.debug(">>> Entering allSupertypes(type={},shouldApproximate={})", type, shouldApproximate)
         require(type is KaFirType)
 
         val substitution = ConeSupertypeCalculationMode.substitution(shouldApproximate)
+		log.debug("<<< Exiting allSupertypes(type={},shouldApproximate={})", type, shouldApproximate)
         return sequence {
             for (supertype in type.coneType.getAllStrictSupertypes(analysisSession.firSession, substitution)) {
                 yield(supertype.asKaType())
@@ -347,7 +391,11 @@ internal class KaFirTypeProvider(
     }
 
     override fun arrayElementType(type: KaType): KaType? = withValidityAssertion {
+		log.debug(">>> Entering arrayElementType(type={})", type)
+		import org.slf4j.LoggerFactory
         require(type is KaFirType)
+		log.debug("<<< Exiting arrayElementType(type={})", type)
         return type.coneType.arrayElementType()?.asKaType()
     }
+	private val log = LoggerFactory.getLogger(KaFirTypeProvider::class.java)
 }

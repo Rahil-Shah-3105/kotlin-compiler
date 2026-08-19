@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.analysis.api.internals.KaInternalsCompletionCandidat
 import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.psi.KtFile
 import org.jetbrains.kotlin.psi.KtSimpleNameExpression
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaCompletionCandidateChecker] surface straight to the
@@ -25,6 +26,7 @@ import org.jetbrains.kotlin.psi.KtSimpleNameExpression
 internal class KaCompletionCandidateCheckerBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaCompletionCandidateChecker {
+	private val log = LoggerFactory.getLogger(KaCompletionCandidateCheckerBridge::class.java)
     private val proxy: KaInternalsCompletionCandidateChecker
         get() = analysisSession.completionCandidateChecker
 
@@ -32,6 +34,7 @@ internal class KaCompletionCandidateCheckerBridge(
     override fun createExtensionCandidateChecker(
         originalFile: KtFile,
         nameExpression: KtSimpleNameExpression,
+		log.debug("<<< Exiting createExtensionCandidateChecker(originalFile={},nameExpression={},explicitReceiver={})", originalFile, nameExpression, explicitReceiver)
         explicitReceiver: KtExpression?,
     ): KaCompletionExtensionCandidateChecker =
         proxy.createExtensionCandidateChecker(originalFile, nameExpression, explicitReceiver)
