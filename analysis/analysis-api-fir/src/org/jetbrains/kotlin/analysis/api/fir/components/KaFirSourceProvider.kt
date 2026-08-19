@@ -12,11 +12,15 @@ import org.jetbrains.kotlin.analysis.api.internals.KaInternalsSourceProvider
 import org.jetbrains.kotlin.analysis.api.lifetime.withValidityAssertion
 import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.fir.declarations.utils.klibSourceFile
+import org.slf4j.LoggerFactory
 
 internal class KaFirSourceProvider(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsSourceProvider {
+	private val log = LoggerFactory.getLogger(KaFirSourceProvider::class.java)
     override fun klibSourceFileName(symbol: KaDeclarationSymbol): String? = withValidityAssertion {
+		log.debug(">>> Entering klibSourceFileName(symbol={})", symbol)
         symbol.firSymbol.klibSourceFile?.name
+		log.debug("<<< Exiting klibSourceFileName(symbol={})", symbol)
     }
 }

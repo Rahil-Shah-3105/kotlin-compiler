@@ -22,11 +22,15 @@ import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.fir.scopes.impl.toConeType
 import org.jetbrains.kotlin.fir.types.*
 import org.jetbrains.kotlin.name.ClassId
+import org.slf4j.LoggerFactory
 
 internal class KaFirTypeCreator(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseTypeCreator<KaFirSession>(), KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirTypeCreator::class.java)
     override fun buildClassType(classId: ClassId, init: KaClassTypeBuilder.() -> Unit): KaType = withValidityAssertion {
+		log.debug(">>> Entering buildClassType(classId={},init={})", classId, init)
+		log.debug("<<< Exiting buildClassType(classId={},init={})", classId, init)
         return buildClassType(KaBaseClassTypeBuilder.ByClassId(classId, token).apply(init))
     }
 
@@ -58,11 +62,13 @@ internal class KaFirTypeCreator(
     }
 
     override fun buildTypeParameterType(symbol: KaTypeParameterSymbol, init: KaTypeParameterTypeBuilder.() -> Unit): KaTypeParameterType {
+		log.debug(">>> Entering buildTypeParameterType(symbol={},init={})", symbol, init)
         withValidityAssertion {
             val builder = KaBaseTypeParameterTypeBuilder.BySymbol(symbol, token).apply(init)
             val symbol = builder.symbol
             val coneType = symbol.firSymbol.toConeType()
                 .withNullability(nullable = builder.isMarkedNullable, typeContext = analysisSession.firSession.typeContext)
+			log.debug("<<< Exiting buildTypeParameterType(symbol={},init={})", symbol, init)
             return coneType.asKaType() as KaTypeParameterType
         }
     }

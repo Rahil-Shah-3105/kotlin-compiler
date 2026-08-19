@@ -48,6 +48,7 @@ internal class KaFirVisibilityChecker(
         receiverExpression: KtExpression?,
         position: PsiElement,
     ): KaUseSiteVisibilityChecker = withPsiValidityAssertion(receiverExpression, position) {
+		log.debug(">>> Entering createUseSiteVisibilityChecker(useSiteFile={},receiverExpression={},position={})", useSiteFile, receiverExpression, position)
         require(useSiteFile is KaFirFileSymbol)
 
         val dispatchReceiver = receiverExpression?.getOrBuildFirSafe<FirExpression>(analysisSession.resolutionFacade)
@@ -63,9 +64,11 @@ internal class KaFirVisibilityChecker(
             analysisSession,
             token,
         )
+		log.debug("<<< Exiting createUseSiteVisibilityChecker(useSiteFile={},receiverExpression={},position={})", useSiteFile, receiverExpression, position)
     }
 
     private fun collectContainingDeclarations(position: PsiElement): List<FirDeclaration> {
+		log.debug(">>> Entering collectContainingDeclarations(position={})", position)
         val nonLocalLazilyResolvedContainers = collectUseSiteContainers(position, resolutionFacade).orEmpty()
         val closestNonLocalElement = nonLocalLazilyResolvedContainers.lastOrNull()?.psi ?: return nonLocalLazilyResolvedContainers
         val localFullyResolvedContainers = position.parentsOfType<KtClassOrObject>()
@@ -73,10 +76,12 @@ internal class KaFirVisibilityChecker(
             .map { it.resolveToFirSymbol(resolutionFacade).fir }
             .toList()
 
+		log.debug("<<< Exiting collectContainingDeclarations(position={})", position)
         return nonLocalLazilyResolvedContainers + localFullyResolvedContainers
     }
 
     override fun isVisibleInClass(symbol: KaCallableSymbol, classSymbol: KaClassSymbol): Boolean = symbol.withValidityAssertion {
+		log.debug(">>> Entering isVisibleInClass(symbol={},classSymbol={})", symbol, classSymbol)
         if (symbol is KaReceiverParameterSymbol) {
             // Receiver parameters are local
             return false
@@ -91,10 +96,12 @@ internal class KaFirVisibilityChecker(
         // Inspecting visibility requires resolving to status
         classSymbol.firSymbol.lazyResolveToPhase(FirResolvePhase.STATUS)
 
+		log.debug("<<< Exiting isVisibleInClass(symbol={},classSymbol={})", symbol, classSymbol)
         return memberFir.symbol.isVisibleInClass(parentClassFir.symbol, memberFir.symbol.resolvedStatus)
     }
 
     override fun isPublicApi(symbol: KaDeclarationSymbol): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isPublicApi(symbol={})", symbol)
         if (symbol is KaReceiverParameterSymbol) {
             return isPublicApi(symbol.owningCallableSymbol)
         }
@@ -104,6 +111,7 @@ internal class KaFirVisibilityChecker(
 
         // Inspecting visibility requires resolving to status
         declaration.lazyResolveToPhase(FirResolvePhase.STATUS)
+		log.debug("<<< Exiting isPublicApi(symbol={})", symbol)
         return declaration.effectiveVisibility.publicApi || declaration.publishedApiEffectiveVisibility?.publicApi == true
     }
 }
@@ -118,9 +126,12 @@ private class KaFirUseSiteVisibilityChecker(
     override val token: KaLifetimeToken,
 ) : org.jetbrains.kotlin.analysis.api.components.KaUseSiteVisibilityChecker {
     override fun isVisible(candidateSymbol: KaDeclarationSymbol): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isVisible(candidateSymbol={})", candidateSymbol)
+		import org.slf4j.LoggerFactory
         require(candidateSymbol is KaFirSymbol<*>)
 
         if (candidateSymbol is KaFirPsiJavaClassSymbol) {
+			private val log = LoggerFactory.getLogger(KaFirVisibilityChecker::class.java)
             candidateSymbol.isVisibleByPsi(useSiteFile)?.let { return it }
         }
 
@@ -137,6 +148,7 @@ private class KaFirUseSiteVisibilityChecker(
                 explicitDispatchReceiver
             )
         ) {
+		log.debug("<<< Exiting isVisible(candidateSymbol={})", candidateSymbol)
             return true
         }
 
@@ -144,12 +156,14 @@ private class KaFirUseSiteVisibilityChecker(
     }
 
     private fun getTargetSession(candidateDeclaration: FirMemberDeclaration): LLFirSession {
+		log.debug(">>> Entering getTargetSession(candidateDeclaration={})", candidateDeclaration)
         val candidateModule = candidateDeclaration.llFirModuleData.ktModule
         val targetModule = if (positionModule is KaDanglingFileModule && candidateModule != positionModule) {
             positionModule.contextModule
         } else {
             positionModule
         }
+		log.debug("<<< Exiting getTargetSession(candidateDeclaration={})", candidateDeclaration)
         return analysisSession.resolutionFacade.getSessionFor(targetModule)
     }
 
@@ -162,6 +176,7 @@ private class KaFirUseSiteVisibilityChecker(
      * Returns `null` if visibility cannot be decided by the heuristic.
      */
     private fun KaFirPsiJavaClassSymbol.isVisibleByPsi(useSiteFile: KaFirFileSymbol): Boolean? = when (visibility) {
+		log.debug(">>> Entering isVisibleByPsi(useSiteFile={})", useSiteFile)
         KaSymbolVisibility.PRIVATE ->
             // Private classes from Java cannot be accessed from Kotlin.
             false
@@ -173,6 +188,7 @@ private class KaFirUseSiteVisibilityChecker(
 
         KaSymbolVisibility.PACKAGE_PRIVATE -> {
             val isSamePackage = classId.packageFqName == useSiteFile.firSymbol.fir.packageFqName
+			log.debug("<<< Exiting isVisibleByPsi(useSiteFile={})", useSiteFile)
             if (!isSamePackage) false
             else when (val outerClass = this.outerClass) {
                 null -> true
@@ -211,6 +227,7 @@ private class KaFirUseSiteVisibilityChecker(
                 }
             }
 
+		log.debug("<<< Exiting isVisibleFromSuperInterfaceOfImplicitReceiver(candidateSymbol={},explicitDispatchReceiver={})", candidateSymbol, explicitDispatchReceiver)
             return false
         }
     }

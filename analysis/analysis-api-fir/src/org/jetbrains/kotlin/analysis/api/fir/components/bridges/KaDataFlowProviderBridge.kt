@@ -17,10 +17,12 @@ import org.jetbrains.kotlin.analysis.api.dataflow.KaImplicitReceiverSmartCastKin
 import org.jetbrains.kotlin.analysis.api.dataflow.computeExitPointSnapshot as computeExitPointSnapshotEndpoint
 import org.jetbrains.kotlin.analysis.api.dataflow.implicitReceiverSmartCasts as implicitReceiverSmartCastsEndpoint
 import org.jetbrains.kotlin.analysis.api.dataflow.smartCastInfo as smartCastInfoEndpoint
+import org.slf4j.LoggerFactory
 
 internal class KaDataFlowProviderBridge(
     override val analysisSessionProvider: () -> KaSession,
 ) : KaBaseSessionComponent<KaSession>(), KaDataFlowProvider {
+	private val log = LoggerFactory.getLogger(KaDataFlowProviderBridge::class.java)
     override val KtExpression.smartCastInfo: KaSmartCastInfo?
         get() = context(analysisSession) { smartCastInfoEndpoint as KaSmartCastInfo? }
 
@@ -32,12 +34,14 @@ internal class KaDataFlowProviderBridge(
 }
 
 private fun KaEndpointImplicitReceiverSmartCast.toOld(): KaImplicitReceiverSmartCast {
+	log.debug(">>> Entering toOld()")
     val endpoint = this
     return object : KaImplicitReceiverSmartCast {
         override val token: KaLifetimeToken get() = endpoint.token
         override val type: KaType get() = endpoint.type
         override val kind: KaImplicitReceiverSmartCastKind get() = endpoint.kind.toOld()
     }
+	log.debug("<<< Exiting toOld()")
 }
 
 private fun KaEndpointImplicitReceiverSmartCastKind.toOld(): KaImplicitReceiverSmartCastKind = when (this) {

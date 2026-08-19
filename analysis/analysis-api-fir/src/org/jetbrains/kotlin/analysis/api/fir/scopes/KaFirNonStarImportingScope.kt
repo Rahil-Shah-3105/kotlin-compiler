@@ -34,6 +34,7 @@ internal class KaFirNonStarImportingScope(
                         importedClassId,
                         import.importedName,
                         import.aliasName,
+						import org.slf4j.LoggerFactory
                     ).let(::add)
                 }
             }
@@ -41,17 +42,24 @@ internal class KaFirNonStarImportingScope(
     }
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		private val log = LoggerFactory.getLogger(KaFirNonStarImportingScope::class.java)
         emptySequence()
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 
     override val constructors: Sequence<KaConstructorSymbol>
         get() = withValidityAssertion { emptySequence() }
 
     override fun getPossibleCallableNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleCallableNames()")
         imports.flatMapTo(hashSetOf()) { listOfNotNull(it.callableName, it.aliasName) }
+		log.debug("<<< Exiting getPossibleCallableNames()")
     }
 
     override fun getPossibleClassifierNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleClassifierNames()")
         imports.flatMapTo((hashSetOf())) { listOfNotNull(it.relativeClassName?.shortName(), it.aliasName) }
+		log.debug("<<< Exiting getPossibleClassifierNames()")
     }
 }

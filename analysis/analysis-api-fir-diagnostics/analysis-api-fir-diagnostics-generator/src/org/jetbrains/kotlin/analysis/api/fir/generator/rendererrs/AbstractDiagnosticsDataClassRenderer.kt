@@ -15,14 +15,19 @@ import org.jetbrains.kotlin.generators.util.printImports
 import org.jetbrains.kotlin.utils.SmartPrinter
 import java.io.File
 import kotlin.reflect.KType
+import org.slf4j.LoggerFactory
 
 abstract class AbstractDiagnosticsDataClassRenderer : DiagnosticListRenderer() {
+	private val log = LoggerFactory.getLogger(AbstractDiagnosticsDataClassRenderer::class.java)
     override fun render(file: File, diagnosticList: DiagnosticList, packageName: String, starImportsToAdd: Set<String>) {
+		log.debug(">>> Entering render(file={},diagnosticList={},packageName={},starImportsToAdd={})", file, diagnosticList, packageName, starImportsToAdd)
         val hlDiagnosticsList = HLDiagnosticConverter.convert(diagnosticList)
         file.writeToFileUsingSmartPrinterIfFileContentChanged { render(hlDiagnosticsList, packageName) }
+		log.debug("<<< Exiting render(file={},diagnosticList={},packageName={},starImportsToAdd={})", file, diagnosticList, packageName, starImportsToAdd)
     }
 
     private fun SmartPrinter.collectAndPrintImports(diagnosticList: HLDiagnosticList, packageName: String) {
+		log.debug(">>> Entering collectAndPrintImports(diagnosticList={},packageName={})", diagnosticList, packageName)
         val importableTypes = diagnosticList.diagnostics.flatMap {
             buildList {
                 add(it.original.psiType)
@@ -49,25 +54,33 @@ abstract class AbstractDiagnosticsDataClassRenderer : DiagnosticListRenderer() {
             simpleImports,
             starImports = emptyList()
         )
+		log.debug("collectAndPrintImports(diagnosticList={},packageName={}): starImports → {}", diagnosticList, packageName, starImports)
+		log.debug("<<< Exiting collectAndPrintImports(diagnosticList={},packageName={})", diagnosticList, packageName)
     }
 
     protected fun SmartPrinter.printHeader(packageName: String, diagnosticList: HLDiagnosticList) {
+		log.debug(">>> Entering printHeader(packageName={},diagnosticList={})", packageName, diagnosticList)
         printCopyright()
         printOptIn()
         println("package $packageName")
         println()
         collectAndPrintImports(diagnosticList, packageName)
         printGeneratedMessage()
+		log.debug("<<< Exiting printHeader(packageName={},diagnosticList={})", packageName, diagnosticList)
     }
 
     private fun SmartPrinter.printOptIn() {
+		log.debug(">>> Entering printOptIn()")
         if (optInMarkers.isEmpty()) return
 
         println(optInMarkers.joinToString(prefix = "@file:OptIn(", postfix = ")") { "${it.substringAfterLast('.')}::class" })
         println()
+		log.debug("<<< Exiting printOptIn()")
     }
 
     protected fun HLDiagnosticList.containsClashingBySimpleNameType(type: KType): Boolean {
+		log.debug(">>> Entering containsClashingBySimpleNameType(type={})", type)
+		log.debug("<<< Exiting containsClashingBySimpleNameType(type={})", type)
         return diagnostics.any { it.className == type.simpleName }
     }
 

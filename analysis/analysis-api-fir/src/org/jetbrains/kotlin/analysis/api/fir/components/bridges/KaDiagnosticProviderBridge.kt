@@ -16,6 +16,7 @@ import org.jetbrains.kotlin.analysis.api.impl.base.components.KaBaseSessionCompo
 import org.jetbrains.kotlin.analysis.api.internals.KaInternalsDiagnosticProvider
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.psi.KtFile
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaDiagnosticProvider] surface straight to the [KaInternalsDiagnosticProvider] proxy, expressing the legacy
@@ -28,34 +29,47 @@ import org.jetbrains.kotlin.psi.KtFile
 internal class KaDiagnosticProviderBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaDiagnosticProvider {
+	private val log = LoggerFactory.getLogger(KaDiagnosticProviderBridge::class.java)
     private val proxy: KaInternalsDiagnosticProvider
         get() = analysisSession.diagnosticProvider
 
     override fun KtElement.diagnostics(filter: KaDiagnosticCheckerFilter): Collection<KaDiagnosticWithPsi<*>> =
+		log.debug(">>> Entering diagnostics(filter={})", filter)
+		log.debug("<<< Exiting diagnostics(filter={})", filter)
         query(isRecursive = false, filter).toList()
 
     override fun KtElement.directDiagnostics(filter: KaDiagnosticCheckerFilter): Collection<KaDiagnosticWithPsi<*>> =
+		log.debug(">>> Entering directDiagnostics(filter={})", filter)
+		log.debug("<<< Exiting directDiagnostics(filter={})", filter)
         query(isRecursive = false, filter).toList()
 
     override fun KtFile.collectDiagnostics(filter: KaDiagnosticCheckerFilter): Collection<KaDiagnosticWithPsi<*>> =
+		log.debug(">>> Entering collectDiagnostics(filter={})", filter)
+		log.debug("<<< Exiting collectDiagnostics(filter={})", filter)
         query(isRecursive = true, filter).toList()
 
     override fun KtFile.diagnostics(filter: KaDiagnosticCheckerFilter): Sequence<KaDiagnosticWithPsi<*>> =
         query(isRecursive = true, filter)
 
     override fun KtFile.diagnosticsIgnoringSuppression(filter: KaDiagnosticCheckerFilter): Sequence<KaDiagnosticWithPsi<*>> =
+		log.debug(">>> Entering diagnosticsIgnoringSuppression(filter={})", filter)
+		log.debug("<<< Exiting diagnosticsIgnoringSuppression(filter={})", filter)
         query(isRecursive = true, filter).ignoreSuppressed(false)
 
     private fun KtElement.query(isRecursive: Boolean, filter: KaDiagnosticCheckerFilter): KaDiagnostics =
+		log.debug(">>> Entering query(isRecursive={},filter={})", isRecursive, filter)
+		log.debug("<<< Exiting query(isRecursive={},filter={})", isRecursive, filter)
         proxy.diagnostics(this).withCheckers(filter.asCheckerKinds()).directOnly(direct = !isRecursive)
 
     private fun KaDiagnosticCheckerFilter.asCheckerKinds(): Set<KaDiagnosticCheckerKind> = when (this) {
         KaDiagnosticCheckerFilter.ONLY_COMMON_CHECKERS -> setOf(KaDiagnosticCheckerKind.COMMON)
         KaDiagnosticCheckerFilter.ONLY_EXTENDED_CHECKERS -> setOf(KaDiagnosticCheckerKind.EXTENDED)
+		log.debug(">>> Entering asCheckerKinds()")
         KaDiagnosticCheckerFilter.ONLY_EXPERIMENTAL_CHECKERS -> setOf(KaDiagnosticCheckerKind.EXPERIMENTAL)
         KaDiagnosticCheckerFilter.EXTENDED_AND_COMMON_CHECKERS -> setOf(
             KaDiagnosticCheckerKind.COMMON,
             KaDiagnosticCheckerKind.EXTENDED,
         )
+		log.debug("<<< Exiting asCheckerKinds()")
     }
 }

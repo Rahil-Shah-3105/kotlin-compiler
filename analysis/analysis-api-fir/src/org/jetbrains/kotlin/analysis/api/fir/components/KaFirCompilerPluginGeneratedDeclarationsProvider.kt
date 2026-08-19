@@ -27,12 +27,15 @@ import org.jetbrains.kotlin.fir.resolve.providers.FirSymbolNamesProvider
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal class KaFirCompilerPluginGeneratedDeclarationsProvider(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsCompilerPluginGeneratedDeclarationsProvider {
+	private val log = LoggerFactory.getLogger(KaFirCompilerPluginGeneratedDeclarationsProvider::class.java)
     override fun compilerPluginGeneratedDeclarations(module: KaModule): KaCompilerPluginGeneratedDeclarations =
         withValidityAssertion {
+			log.debug(">>> Entering compilerPluginGeneratedDeclarations(module={})", module)
             val firSessionForModule = analysisSession.resolutionFacade.sessionProvider.getSession(module)
             val generatedDeclarationsSymbolProviderForModule = firSessionForModule.generatedDeclarationsSymbolProvider
                 ?: return KaBaseCompilerPluginGeneratedDeclarations(KaBaseEmptyScope(analysisSession.token))
@@ -43,6 +46,7 @@ internal class KaFirCompilerPluginGeneratedDeclarationsProvider(
             )
 
             KaBaseCompilerPluginGeneratedDeclarations(topLevelScope)
+			log.debug("<<< Exiting compilerPluginGeneratedDeclarations(module={})", module)
         }
 }
 
@@ -66,9 +70,11 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
     private val symbolNamesProvider: FirSymbolNamesProvider = generatedDeclarationsSymbolProvider.symbolNamesProvider
 
     override fun callables(nameFilter: (Name) -> Boolean): Sequence<KaCallableSymbol> = withValidityAssertion {
+		log.debug(">>> Entering callables(nameFilter={})", nameFilter)
         callablesImpl { packageFqName ->
             symbolNamesProvider.getTopLevelCallableNamesInPackage(packageFqName)?.filter(nameFilter).orEmpty()
         }
+		log.debug("<<< Exiting callables(nameFilter={})", nameFilter)
     }
 
     override fun callables(names: Collection<Name>): Sequence<KaCallableSymbol> = withValidityAssertion {
@@ -80,6 +86,7 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
     private fun callablesImpl(
         callableNamesForPackage: (packageFqName: FqName) -> Collection<Name>,
     ): Sequence<KaCallableSymbol> = sequence {
+		log.debug(">>> Entering callablesImpl(callableNamesForPackage={})", callableNamesForPackage)
         val packagesWithCallables = symbolNamesProvider.getPackageNamesWithTopLevelCallables().orEmpty()
 
         for (packageName in packagesWithCallables) {
@@ -97,12 +104,15 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
                 }
             }
         }
+		log.debug("<<< Exiting callablesImpl(callableNamesForPackage={})", callableNamesForPackage)
     }
 
     override fun classifiers(nameFilter: (Name) -> Boolean): Sequence<KaClassifierSymbol> = withValidityAssertion {
+		log.debug(">>> Entering classifiers(nameFilter={})", nameFilter)
         classifiersImpl { packageFqName ->
             symbolNamesProvider.getTopLevelClassifierNamesInPackage(packageFqName)?.filter(nameFilter).orEmpty()
         }
+		log.debug("<<< Exiting classifiers(nameFilter={})", nameFilter)
     }
 
     override fun classifiers(names: Collection<Name>): Sequence<KaClassifierSymbol> = withValidityAssertion {
@@ -114,6 +124,7 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
     private fun classifiersImpl(
         classifierNamesForPackage: (FqName) -> Collection<Name>,
     ): Sequence<KaClassifierSymbol> = sequence {
+		log.debug(">>> Entering classifiersImpl(classifierNamesForPackage={})", classifierNamesForPackage)
         val packagesWithClassifiers = symbolNamesProvider.getPackageNamesWithTopLevelClassifiers().orEmpty()
 
         for (packageName in packagesWithClassifiers) {
@@ -129,6 +140,7 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
                 yield(classifierSymbol)
             }
         }
+		log.debug("<<< Exiting classifiersImpl(classifierNamesForPackage={})", classifierNamesForPackage)
     }
 
     override val constructors: Sequence<KaConstructorSymbol>
@@ -138,11 +150,14 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
         }
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
         // we do not provide generated packages at all, since the semantics and use-cases are not yet clear
         emptySequence()
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 
     override fun getPossibleCallableNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleCallableNames()")
         buildSet {
             val packagesWithCallables = symbolNamesProvider.getPackageNamesWithTopLevelCallables().orEmpty()
 
@@ -153,9 +168,11 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
                 addAll(callableNames)
             }
         }
+		log.debug("<<< Exiting getPossibleCallableNames()")
     }
 
     override fun getPossibleClassifierNames(): Set<Name> = withValidityAssertion {
+		log.debug(">>> Entering getPossibleClassifierNames()")
         buildSet {
             val packagesWithClassifiers = symbolNamesProvider.getPackageNamesWithTopLevelClassifiers().orEmpty()
 
@@ -166,5 +183,6 @@ private class KaFirTopLevelCompilerPluginGeneratedDeclarationsScope(
                 addAll(classifierNames)
             }
         }
+		log.debug("<<< Exiting getPossibleClassifierNames()")
     }
 }

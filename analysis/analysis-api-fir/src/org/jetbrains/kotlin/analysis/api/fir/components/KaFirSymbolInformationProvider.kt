@@ -49,11 +49,14 @@ internal class KaFirSymbolInformationProvider(
     }
 
     override fun deprecation(symbol: KaSymbol): KaDeprecation? = withValidityAssertion {
+		log.debug(">>> Entering deprecation(symbol={})", symbol)
         if (symbol is KaFirPackageSymbol || symbol is KaReceiverParameterSymbol) return null
         require(symbol is KaFirSymbol<*>) { "${symbol::class}" }
+		import org.slf4j.LoggerFactory
 
         // Optimization: Avoid building `firSymbol` of `KtFirPsiJavaClassSymbol` if it definitely isn't deprecated.
         if (symbol is KaFirPsiJavaClassSymbol && !symbol.mayHaveDeprecation()) {
+			private val log = LoggerFactory.getLogger(KaFirSymbolInformationProvider::class.java)
             return null
         }
 
@@ -64,6 +67,7 @@ internal class KaFirSymbolInformationProvider(
                 || (firSymbol is FirSimpleSyntheticPropertySymbol && firSymbol.noJavaOrigin)
 
         if (isObsoleteSymbol) {
+		log.debug("<<< Exiting deprecation(symbol={})", symbol)
             return OBSOLETE_SYMBOL_DEPRECATION
         }
 
@@ -96,7 +100,9 @@ internal class KaFirSymbolInformationProvider(
     }
 
     override fun canBeOperator(symbol: KaNamedFunctionSymbol): Boolean = withValidityAssertion {
+		log.debug(">>> Entering canBeOperator(symbol={})", symbol)
         val functionFir = symbol.firSymbol.fir as? FirNamedFunction ?: return false
+		log.debug("<<< Exiting canBeOperator(symbol={})", symbol)
         return OperatorFunctionChecks.isOperator(
             functionFir,
             analysisSession.firSession,
@@ -105,26 +111,33 @@ internal class KaFirSymbolInformationProvider(
     }
 
     private fun KaFirPsiJavaClassSymbol.mayHaveDeprecation(): Boolean {
+		log.debug(">>> Entering mayHaveDeprecation()")
         if (!hasAnnotations) return false
 
         // Check the simple names of the Java annotations. While presence of such an annotation name does not prove deprecation, it is a
         // necessary condition for it. Type aliases are not a problem here: Java code cannot access Kotlin type aliases. (Currently,
         // deprecation annotation type aliases do not work in Kotlin, either, but this might change in the future.)
         val deprecationAnnotationSimpleNames = analysisSession.firSession.annotationPlatformSupport.deprecationAnnotationsSimpleNames
+		log.debug("<<< Exiting mayHaveDeprecation()")
         return annotationSimpleNames.any { it != null && it in deprecationAnnotationSimpleNames }
     }
 
     private fun FirDeprecationInfo.toKaDeprecation(): KaDeprecation {
+		log.debug(">>> Entering toKaDeprecation()")
+		log.debug("<<< Exiting toKaDeprecation()")
         return KaBaseDeprecation(deprecationLevel.toKaLevel(), propagatesToOverrides)
     }
 
     override fun computeAnnotationApplicableTargets(symbol: KaClassSymbol): Set<KotlinTarget>? {
+		log.debug(">>> Entering computeAnnotationApplicableTargets(symbol={})", symbol)
         if (symbol !is KaFirNamedClassSymbolBase<*>) return null
         if (symbol.firSymbol.classKind != ClassKind.ANNOTATION_CLASS) return null
+		log.debug("<<< Exiting computeAnnotationApplicableTargets(symbol={})", symbol)
         return symbol.firSymbol.getAllowedAnnotationTargets(analysisSession.firSession)
     }
 
     override fun importableFqName(symbol: KaSymbol): FqName? = withValidityAssertion {
+		log.debug(">>> Entering importableFqName(symbol={})", symbol)
         when (symbol) {
             is KaClassLikeSymbol -> symbol.classId?.asSingleFqName()
             is KaConstructorSymbol -> symbol.containingClassId?.takeIf {
@@ -159,24 +172,30 @@ internal class KaFirSymbolInformationProvider(
 
             else -> null
         }
+		log.debug("<<< Exiting importableFqName(symbol={})", symbol)
     }
 
     override fun defaultAnnotationTargets(symbol: KaSymbol): Set<KaAnnotationTarget>? = withValidityAssertion {
+		log.debug(">>> Entering defaultAnnotationTargets(symbol={})", symbol)
         val firSymbol = symbol.firSymbol.fir as? FirAnnotationContainer ?: return null
         return getActualTargetList(firSymbol, rootModuleSession)
             .defaultTargets
             .mapNotNullTo(mutableSetOf()) { it.toKaAnnotationTarget() }
+			log.debug("<<< Exiting defaultAnnotationTargets(symbol={})", symbol)
     }
 
     override fun returnValueStatus(symbol: KaNamedFunctionSymbol): KaReturnValueStatus = withValidityAssertion {
+		log.debug(">>> Entering returnValueStatus(symbol={})", symbol)
         when (symbol.firSymbol.resolvedStatus.returnValueStatus) {
             ReturnValueStatus.MustUse -> KaReturnValueStatus.MustUse
             ReturnValueStatus.ExplicitlyIgnorable -> KaReturnValueStatus.ExplicitlyIgnorable
             ReturnValueStatus.Unspecified -> KaReturnValueStatus.Unspecified
         }
+		log.debug("<<< Exiting returnValueStatus(symbol={})", symbol)
     }
 
     override fun containingFileAnnotations(symbol: KaDeclarationSymbol): KaAnnotationList = withValidityAssertion {
+		log.debug(">>> Entering containingFileAnnotations(symbol={})", symbol)
         if (!symbol.isTopLevel) {
             return KaBaseEmptyAnnotationList(analysisSession.firSymbolBuilder.token)
         }
@@ -190,6 +209,7 @@ internal class KaFirSymbolInformationProvider(
          * TODO Once KT-85997 is implemented, [org.jetbrains.kotlin.analysis.api.KaSession.containingFile] will be available also
          * for libraries, making this branch (as well as the entire [containingFileAnnotations] endpoint) obsolete.
          */
+		log.debug("<<< Exiting containingFileAnnotations(symbol={})", symbol)
         return KaKlibDecompiledFileAnnotationList.create(symbol.firSymbol.klibFileAnnotations, analysisSession.firSymbolBuilder)
     }
 }

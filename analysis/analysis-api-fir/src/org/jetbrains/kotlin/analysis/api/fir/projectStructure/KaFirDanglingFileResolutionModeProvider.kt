@@ -36,6 +36,7 @@ import org.jetbrains.kotlin.psi.psiUtil.prevLeaf
 import org.jetbrains.kotlin.psi.psiUtil.textRangeWithoutComments
 import org.jetbrains.kotlin.psi.stubs.*
 import org.jetbrains.kotlin.psi.stubs.elements.KtTokenSets
+import org.slf4j.LoggerFactory
 
 /**
  * Calculates [KaDanglingFileResolutionMode] for the given [KtFile] based purely on its content.
@@ -53,7 +54,10 @@ import org.jetbrains.kotlin.psi.stubs.elements.KtTokenSets
  * Otherwise, returns [KaDanglingFileResolutionMode.IGNORE_SELF].
  */
 internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutionModeProvider {
+	private val log = LoggerFactory.getLogger(KaFirDanglingFileResolutionModeProvider::class.java)
     override fun calculateMode(file: KtFile): KaDanglingFileResolutionMode {
+		log.debug(">>> Entering calculateMode(file={})", file)
+		log.debug("<<< Exiting calculateMode(file={})", file)
         return file.getOrComputeMode {
             computeModeNonCached(file)
         }
@@ -61,6 +65,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
 
     @OptIn(KtImplementationDetail::class)
     private fun computeModeNonCached(file: KtFile): KaDanglingFileResolutionMode {
+		log.debug(">>> Entering computeModeNonCached(file={})", file)
         val originalFile = file.copyOrigin as? KtFile ?: return KaDanglingFileResolutionMode.PREFER_SELF
         val originalFileStub = originalFile.calcStubTree().root as? KotlinFileStub ?: return KaDanglingFileResolutionMode.PREFER_SELF
         val copyFileStub = file.calcStubTree().root as? KotlinFileStub ?: return KaDanglingFileResolutionMode.PREFER_SELF
@@ -74,6 +79,8 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
              * Hence, it's safe to assume that [originalStubList] and [copyStubList] contain only top-level declaration
              * so that we can compare these lists by their size.
              */
+			log.debug(">>> Entering getFlatTopLevelStubList(stub={})", stub)
+			log.debug("<<< Exiting getFlatTopLevelStubList(stub={})", stub)
             return KaDanglingFileResolutionMode.PREFER_SELF
         }
         val originalToCopyStubs = originalStubList.zip(copyStubList)
@@ -105,6 +112,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
             foundOutOfBlockByPsiCheck -> KaDanglingFileResolutionMode.PREFER_SELF
             else -> KaDanglingFileResolutionMode.IGNORE_SELF
         }
+		log.debug("<<< Exiting computeModeNonCached(file={})", file)
     }
 
     /**
@@ -163,6 +171,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
      * Done by reusing [LLFirDeclarationModificationService] which handles PSI tree change events in the IDE.
      */
     private fun calculateModePsiBased(originalPsi: KtElement, copyPsi: KtElement): KaDanglingFileResolutionMode {
+		log.debug(">>> Entering calculateModePsiBased(originalPsi={},copyPsi={})", originalPsi, copyPsi)
         val originalNode = ASTStructure(originalPsi.node)
         val copyNode = ASTStructure(copyPsi.node)
 
@@ -175,6 +184,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
             /* consumer = */ consumer,
             /* oldText = */ originalPsi.text
         )
+		log.debug("<<< Exiting calculateModePsiBased(originalPsi={},copyPsi={})", originalPsi, copyPsi)
         return consumer.mode
     }
 
@@ -186,6 +196,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
      */
     private class NodeComparator(private val shouldStop: () -> Boolean) : ShallowNodeComparator<ASTNode, ASTNode> {
         override fun deepEqual(oldNode: ASTNode, newNode: ASTNode): ThreeState {
+			log.debug(">>> Entering deepEqual(oldNode={},newNode={})", oldNode, newNode)
             if (shouldStop()) {
                 return ThreeState.YES
             }
@@ -200,18 +211,23 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
             if (oldNodePsi.textRangeWithoutComments.isEmpty && newNodePsi.textRangeWithoutComments.isEmpty) return ThreeState.YES
             if (oldNodePsi.textMatches(newNodePsi)) return ThreeState.YES
 
+			log.debug("<<< Exiting deepEqual(oldNode={},newNode={})", oldNode, newNode)
             return ThreeState.UNSURE
         }
 
         override fun typesEqual(oldNode: ASTNode, newNode: ASTNode): Boolean {
+			log.debug(">>> Entering typesEqual(oldNode={},newNode={})", oldNode, newNode)
             if (shouldStop()) {
+			log.debug("<<< Exiting typesEqual(oldNode={},newNode={})", oldNode, newNode)
                 return true
             }
             return oldNode.elementType == newNode.elementType
         }
 
         override fun hashCodesEqual(oldNode: ASTNode, newNode: ASTNode): Boolean {
+			log.debug(">>> Entering hashCodesEqual(oldNode={},newNode={})", oldNode, newNode)
             if (shouldStop()) {
+			log.debug("<<< Exiting hashCodesEqual(oldNode={},newNode={})", oldNode, newNode)
                 return true
             }
             return oldNode.hashCode() == newNode.hashCode()
@@ -226,6 +242,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
         var mode: KaDanglingFileResolutionMode = KaDanglingFileResolutionMode.IGNORE_SELF
 
         override fun nodeReplaced(oldChild: ASTNode, newChild: ASTNode) {
+			log.debug(">>> Entering nodeReplaced(oldChild={},newChild={})", oldChild, newChild)
             if (mode == KaDanglingFileResolutionMode.PREFER_SELF) {
                 return
             }
@@ -237,11 +254,16 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
                 calculateChangeType(newNodePsi, KaElementModificationType.ElementReplaced(oldNodePsi))
             if (changeType is KaSourceModificationLocality.OutOfBlock) {
                 mode = KaDanglingFileResolutionMode.PREFER_SELF
+				log.debug("nodeReplaced(oldChild={},newChild={}): mode → {}", oldChild, newChild, mode)
+				log.debug(">>> Entering calculateChangeType(element={},modificationType={})", element, modificationType)
+				log.debug("<<< Exiting calculateChangeType(element={},modificationType={})", element, modificationType)
+			log.debug("<<< Exiting nodeReplaced(oldChild={},newChild={})", oldChild, newChild)
                 return
             }
         }
 
         override fun nodeDeleted(oldParent: ASTNode, oldNode: ASTNode) {
+			log.debug(">>> Entering nodeDeleted(oldParent={},oldNode={})", oldParent, oldNode)
             if (mode == KaDanglingFileResolutionMode.PREFER_SELF) {
                 return
             }
@@ -261,14 +283,19 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
                      * because the deleted element in PSI events is detached from the file tree.
                      * So it's impossible to check whether the old node used to separate some nodes.
                      */
+					log.debug(">>> Entering isSeparatingWhitespaceOrComment()")
+					log.debug("<<< Exiting isSeparatingWhitespaceOrComment()")
                     return
                 }
 
                 mode = KaDanglingFileResolutionMode.PREFER_SELF
+				log.debug("nodeDeleted(oldParent={},oldNode={}): mode → {}", oldParent, oldNode, mode)
             }
+			log.debug("<<< Exiting nodeDeleted(oldParent={},oldNode={})", oldParent, oldNode)
         }
 
         override fun nodeInserted(oldParent: ASTNode, newNode: ASTNode, pos: Int) {
+			log.debug(">>> Entering nodeInserted(oldParent={},newNode={},pos={})", oldParent, newNode, pos)
             if (mode == KaDanglingFileResolutionMode.PREFER_SELF) {
                 return
             }
@@ -277,7 +304,9 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
                 calculateChangeType(newNode.psi, KaElementModificationType.ElementAdded)
             if (changeType is KaSourceModificationLocality.OutOfBlock) {
                 mode = KaDanglingFileResolutionMode.PREFER_SELF
+				log.debug("nodeInserted(oldParent={},newNode={},pos={}): mode → {}", oldParent, newNode, pos, mode)
             }
+			log.debug("<<< Exiting nodeInserted(oldParent={},newNode={},pos={})", oldParent, newNode, pos)
         }
 
         @OptIn(LLFirInternals::class)
@@ -301,6 +330,7 @@ internal class KaFirDanglingFileResolutionModeProvider : KaDanglingFileResolutio
 }
 
 private fun PsiElement.isWhitespaceOrComment(): Boolean = this is PsiWhiteSpace || this is PsiComment
+log.debug(">>> Entering isWhitespaceOrComment()")
 
 
 /**
@@ -310,8 +340,11 @@ private fun PsiElement.isWhitespaceOrComment(): Boolean = this is PsiWhiteSpace 
  * The cached value is stored in user data properties of [this] and depends
  * on the modification stamps of [this] and its [copyOrigin].
  * If the sum of these modification stamps is incremented, the previously cached value is recalculated.
+log.debug("<<< Exiting isWhitespaceOrComment()")
  */
 private fun KtFile.getOrComputeMode(
+	log.debug(">>> Entering getOrComputeMode(computeMode={})", computeMode)
+	log.debug("<<< Exiting getOrComputeMode(computeMode={})", computeMode)
     computeMode: () -> KaDanglingFileResolutionMode
 ): KaDanglingFileResolutionMode {
     return CachedValuesManager.getCachedValue(this) {

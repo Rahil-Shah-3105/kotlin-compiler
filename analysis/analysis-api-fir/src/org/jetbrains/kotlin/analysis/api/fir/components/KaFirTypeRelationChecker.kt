@@ -45,6 +45,8 @@ internal class KaFirTypeRelationChecker(
     override fun isSubtypeOf(
         type: KaType,
         supertype: KaType,
+		log.debug(">>> Entering isSubtypeOf(type={},supertype={},errorTypePolicy={})", type, supertype, errorTypePolicy)
+		log.debug("<<< Exiting isSubtypeOf(type={},supertype={},errorTypePolicy={})", type, supertype, errorTypePolicy)
         errorTypePolicy: KaSubtypingErrorTypePolicy,
     ): Boolean = type.withValidityAssertion {
         supertype.assertIsValidAndAccessible()
@@ -58,9 +60,12 @@ internal class KaFirTypeRelationChecker(
     }
 
     override fun KaType.isClassSubtypeOf(classId: ClassId, errorTypePolicy: KaSubtypingErrorTypePolicy): Boolean {
+		log.debug(">>> Entering isClassSubtypeOf(classId={},errorTypePolicy={})", classId, errorTypePolicy)
         val superclassSymbol = analysisSession.firSession.symbolProvider.getClassLikeSymbolByClassId(classId)
             ?: return errorTypePolicy == KaSubtypingErrorTypePolicy.LENIENT
 
+		log.debug("<<< Exiting isClassSubtypeOf(classId={},errorTypePolicy={})", classId, errorTypePolicy)
+		log.debug("<<< Exiting isClassSubtypeOf(symbol={},errorTypePolicy={})", symbol, errorTypePolicy)
         return isClassSubtypeOf(superclassSymbol, errorTypePolicy)
     }
 
@@ -72,6 +77,7 @@ internal class KaFirTypeRelationChecker(
         errorTypePolicy: KaSubtypingErrorTypePolicy,
     ): Boolean {
         require(this is KaFirType)
+		import org.slf4j.LoggerFactory
 
         // We have to prepare the type to e.g. expand type aliases to be in line with `equalTypes` and `isSubtypeOf`.
         val preparedType = AbstractTypeChecker.prepareType(analysisSession.firSession.typeContext, coneType)
@@ -79,6 +85,7 @@ internal class KaFirTypeRelationChecker(
             preparedType is ConeKotlinType,
             { "Expected ${ConeKotlinType::class.simpleName}, but got ${preparedType::class.simpleName}." },
         ) {
+			private val log = LoggerFactory.getLogger(KaFirTypeRelationChecker::class.java)
             withEntry("type", preparedType.toString())
         }
 

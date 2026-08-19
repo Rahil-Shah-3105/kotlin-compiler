@@ -18,11 +18,13 @@ import org.jetbrains.kotlin.fir.symbols.lazyResolveToPhase
 import org.jetbrains.kotlin.fir.types.ConeKotlinType
 import org.jetbrains.kotlin.fir.types.typeAnnotations
 import org.jetbrains.kotlin.name.ClassId
+import org.slf4j.LoggerFactory
 
 internal class KaFirAnnotationListForType private constructor(
     val coneType: ConeKotlinType,
     private val builder: KaSymbolByFirBuilder,
 ) : AbstractList<KaAnnotation>(), KaAnnotationList {
+	private val log = LoggerFactory.getLogger(KaFirAnnotationListForType::class.java)
     private val backingAnnotations: List<KaAnnotation> by lazy {
         coneType.typeAnnotations.map { firAnnotation ->
             // Resolve annotation types. Probably this call is redundant as we may have resolved types only after the TYPES phase
@@ -36,14 +38,20 @@ internal class KaFirAnnotationListForType private constructor(
         get() = builder.token
 
     override fun isEmpty(): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isEmpty()")
         coneType.typeAnnotations.isEmpty()
+		log.debug("<<< Exiting isEmpty()")
     }
 
     override val size: Int
         get() = withValidityAssertion { coneType.typeAnnotations.size }
 
     override fun iterator(): Iterator<KaAnnotation> = withValidityAssertion {
+		log.debug(">>> Entering iterator()")
         backingAnnotations.iterator()
+		log.debug("<<< Exiting iterator()")
+		log.debug(">>> Entering get(index={})", index)
+		log.debug("<<< Exiting get(index={})", index)
     }
 
     override fun get(index: Int): KaAnnotation = withValidityAssertion {
@@ -51,7 +59,9 @@ internal class KaFirAnnotationListForType private constructor(
     }
 
     override fun contains(classId: ClassId): Boolean = withValidityAssertion {
+		log.debug(">>> Entering contains(classId={})", classId)
         backingAnnotations.any { it.classId == classId }
+		log.debug("<<< Exiting contains(classId={})", classId)
     }
 
     override fun get(classId: ClassId): List<KaAnnotation> = withValidityAssertion {
@@ -65,11 +75,13 @@ internal class KaFirAnnotationListForType private constructor(
 
     companion object {
         fun create(coneType: ConeKotlinType, builder: KaSymbolByFirBuilder): KaAnnotationList {
+			log.debug(">>> Entering create(coneType={},builder={})", coneType, builder)
             return if (coneType.typeAnnotations.isEmpty()) {
                 KaBaseEmptyAnnotationList(builder.token)
             } else {
                 KaFirAnnotationListForType(coneType, builder)
             }
+			log.debug("<<< Exiting create(coneType={},builder={})", coneType, builder)
         }
     }
 }

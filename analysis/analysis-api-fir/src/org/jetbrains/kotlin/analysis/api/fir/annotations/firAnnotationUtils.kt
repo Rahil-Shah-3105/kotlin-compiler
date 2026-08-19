@@ -30,8 +30,10 @@ import org.jetbrains.kotlin.name.*
 import org.jetbrains.kotlin.name.ClassId
 import org.jetbrains.kotlin.utils.exceptions.checkWithAttachment
 import java.lang.annotation.ElementType
+import org.slf4j.LoggerFactory
 
 internal fun mapAnnotationParameters(annotation: FirAnnotation): Map<Name, FirExpression> {
+	private val log = LoggerFactory.getLogger(firAnnotationUtils::class.java)
     if (annotation is FirAnnotationCall && annotation.arguments.isEmpty()) return emptyMap()
 
     checkWithAttachment(annotation.resolved, { "By now the annotations argument mapping should have been resolved" }) {
@@ -43,6 +45,7 @@ internal fun mapAnnotationParameters(annotation: FirAnnotation): Map<Name, FirEx
         annotation.toReferenceUnsafe()?.let { withClassEntry("calleeReference", it) }
     }
 
+	log.debug("<<< Exiting mapAnnotationParameters(annotation={})", annotation)
     return annotation.argumentMapping.mapping.mapKeys { [name, _] -> name }
 }
 
@@ -52,6 +55,7 @@ internal fun annotationsByClassId(
     builder: KaSymbolByFirBuilder,
     annotationContainer: FirAnnotationContainer = firSymbol.fir,
 ): List<KaAnnotation> {
+	log.debug(">>> Entering annotationsByClassId(firSymbol={},classId={},builder={},annotationContainer={})", firSymbol, classId, builder, annotationContainer)
     val session = builder.rootSession
     if (firSymbol.isFromCompilerRequiredAnnotationsPhase(classId, builder.rootSession)) {
         // This is safe to iterate over the collection without indices since all annotations after 582b640b commit
@@ -70,6 +74,7 @@ internal fun annotationsByClassId(
 
     return annotationContainer.resolvedAnnotationsWithClassIds(firSymbol).mapNotNull { annotation ->
         if (annotation.toAnnotationClassId(session) != classId) {
+	log.debug("<<< Exiting annotationsByClassId(firSymbol={},classId={},builder={},annotationContainer={})", firSymbol, classId, builder, annotationContainer)
             return@mapNotNull null
         }
 
@@ -78,6 +83,7 @@ internal fun annotationsByClassId(
 }
 
 internal fun computeAnnotationArguments(annotation: FirAnnotation, builder: KaSymbolByFirBuilder): List<KaNamedAnnotationValue> {
+	log.debug(">>> Entering computeAnnotationArguments(annotation={},builder={})", annotation, builder)
     if (annotation is FirAnnotationCall) {
         if (annotation.arguments.isEmpty()) return emptyList()
 
@@ -92,6 +98,7 @@ internal fun computeAnnotationArguments(annotation: FirAnnotation, builder: KaSy
         symbol.lazyResolveToPhase(FirResolvePhase.ANNOTATION_ARGUMENTS)
     }
 
+	log.debug("<<< Exiting computeAnnotationArguments(annotation={},builder={})", annotation, builder)
     return FirAnnotationValueConverter.toNamedConstantValue(
         builder.analysisSession,
         mapAnnotationParameters(annotation),
@@ -104,6 +111,11 @@ private fun computeTargetAnnotationArguments(
     builder: KaSymbolByFirBuilder,
     expectedEnumClassId: ClassId,
     annotationParameterName: Name,
+	log.debug(">>> Entering computeTargetAnnotationArguments(annotation={},builder={},expectedEnumClassId={},annotationParameterName={},nameMapper={})", annotation, builder, expectedEnumClassId, annotationParameterName, nameMapper)
+	log.debug("computeTargetAnnotationArguments(annotation={},builder={},expectedEnumClassId={},annotationParameterName={},nameMapper={}): values → {}", annotation, builder, expectedEnumClassId, annotationParameterName, nameMapper, values)
+	log.debug("computeTargetAnnotationArguments(annotation={},builder={},expectedEnumClassId={},annotationParameterName={},nameMapper={}): callableId → {}", annotation, builder, expectedEnumClassId, annotationParameterName, nameMapper, callableId)
+	log.debug("computeTargetAnnotationArguments(annotation={},builder={},expectedEnumClassId={},annotationParameterName={},nameMapper={}): sourcePsi → {}", annotation, builder, expectedEnumClassId, annotationParameterName, nameMapper, sourcePsi)
+	log.debug("<<< Exiting computeTargetAnnotationArguments(annotation={},builder={},expectedEnumClassId={},annotationParameterName={},nameMapper={})", annotation, builder, expectedEnumClassId, annotationParameterName, nameMapper)
     nameMapper: (String) -> String?,
 ): List<KaNamedAnnotationValue> {
     val rawValues = annotation.findFromRawArguments(expectedEnumClass = expectedEnumClassId, nameMapper)
@@ -133,14 +145,18 @@ private fun computeTargetAnnotationArguments(
 }
 
 private fun computeKotlinTargetAnnotationArguments(annotation: FirAnnotation, builder: KaSymbolByFirBuilder): List<KaNamedAnnotationValue> {
+	log.debug(">>> Entering computeKotlinTargetAnnotationArguments(annotation={},builder={})", annotation, builder)
     val enumClassId = StandardClassIds.AnnotationTarget
     val parameterName = StandardClassIds.Annotations.ParameterNames.targetAllowedTargets
+	log.debug("<<< Exiting computeKotlinTargetAnnotationArguments(annotation={},builder={})", annotation, builder)
     return computeTargetAnnotationArguments(annotation, builder, enumClassId, parameterName) { KotlinTarget.valueOrNull(it)?.name }
 }
 
 private fun computeJavaTargetAnnotationArguments(annotation: FirAnnotation, builder: KaSymbolByFirBuilder): List<KaNamedAnnotationValue> {
+	log.debug(">>> Entering computeJavaTargetAnnotationArguments(annotation={},builder={})", annotation, builder)
     val enumClassId = JvmStandardClassIds.Annotations.Java.ElementType
     val parameterName = StandardClassIds.Annotations.ParameterNames.value
+	log.debug("<<< Exiting computeJavaTargetAnnotationArguments(annotation={},builder={})", annotation, builder)
     return computeTargetAnnotationArguments(annotation, builder, enumClassId, parameterName) {
         ElementType.entries.firstOrNull { enumValue -> enumValue.name == it }?.name
     }
@@ -148,11 +164,13 @@ private fun computeJavaTargetAnnotationArguments(annotation: FirAnnotation, buil
 
 private fun <T> FirAnnotation.findFromRawArguments(expectedEnumClass: ClassId, transformer: (String) -> T?): Set<T> = buildSet {
     fun addIfMatching(arg: FirExpression) {
+		log.debug(">>> Entering addIfMatching(arg={})", arg)
         if (arg !is FirQualifiedAccessExpression) return
         val callableSymbol = arg.calleeReference.toResolvedCallableSymbol() ?: return
         if (callableSymbol.containingClassLookupTag()?.classId != expectedEnumClass) return
         val identifier = callableSymbol.name.identifier
         transformer(identifier)?.let(::add)
+		log.debug("<<< Exiting addIfMatching(arg={})", arg)
     }
 
     if (this@findFromRawArguments is FirAnnotationCall) {
@@ -167,12 +185,16 @@ internal fun annotations(
     builder: KaSymbolByFirBuilder,
     annotationContainer: FirAnnotationContainer = firSymbol.fir,
 ): List<KaAnnotation> = annotationContainer.resolvedAnnotationsWithClassIds(firSymbol).map { annotation ->
+	log.debug(">>> Entering annotations(firSymbol={},builder={},annotationContainer={})", firSymbol, builder, annotationContainer)
     annotation.toKaAnnotation(builder)
+	log.debug("<<< Exiting annotations(firSymbol={},builder={},annotationContainer={})", firSymbol, builder, annotationContainer)
 }
 
 internal fun annotationClassIds(
     firSymbol: FirBasedSymbol<*>,
     useSiteSession: FirSession,
+	log.debug(">>> Entering annotationClassIds(firSymbol={},useSiteSession={},annotationContainer={})", firSymbol, useSiteSession, annotationContainer)
+	log.debug("<<< Exiting annotationClassIds(firSymbol={},useSiteSession={},annotationContainer={})", firSymbol, useSiteSession, annotationContainer)
     annotationContainer: FirAnnotationContainer = firSymbol.fir,
 ): Collection<ClassId> = annotationContainer.resolvedAnnotationsWithClassIds(firSymbol).mapNotNull {
     it.toAnnotationClassId(useSiteSession)
@@ -189,8 +211,10 @@ internal fun hasAnnotation(
     // - `replaceAnnotations` replaces the entire collection without modifications
     // - `transformAnnotations` theoretically may modify annotations, but it is not allowed due
     // to the compiler contract to change already published annotations – only their content can be changed
+	log.debug(">>> Entering hasAnnotation(firSymbol={},classId={},useSiteSession={},annotationContainer={})", firSymbol, classId, useSiteSession, annotationContainer)
     annotationContainer.resolvedCompilerRequiredAnnotations(firSymbol).any {
         it.toAnnotationClassIdSafe(useSiteSession) == classId
+	log.debug("<<< Exiting hasAnnotation(firSymbol={},classId={},useSiteSession={},annotationContainer={})", firSymbol, classId, useSiteSession, annotationContainer)
     }
 } else {
     annotationContainer.resolvedAnnotationsWithClassIds(firSymbol).any {

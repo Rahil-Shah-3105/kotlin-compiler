@@ -15,16 +15,22 @@ import org.jetbrains.kotlin.utils.withIndent
 import java.util.*
 import kotlin.math.abs
 import kotlin.reflect.KType
+import org.slf4j.LoggerFactory
 
 object FirDiagnosticToKaDiagnosticConverterRenderer : AbstractDiagnosticsDataClassRenderer() {
+	private val log = LoggerFactory.getLogger(FirDiagnosticToKaDiagnosticConverterRenderer::class.java)
     override fun SmartPrinter.render(diagnosticList: HLDiagnosticList, packageName: String) {
+		log.debug(">>> Entering render(diagnosticList={},packageName={})", diagnosticList, packageName)
         printHeader(packageName, diagnosticList)
         printDiagnosticConverter(diagnosticList)
+		log.debug("<<< Exiting render(diagnosticList={},packageName={})", diagnosticList, packageName)
     }
 
     private fun SmartPrinter.printDiagnosticConverter(diagnosticList: HLDiagnosticList) {
+		log.debug(">>> Entering printDiagnosticConverter(diagnosticList={})", diagnosticList)
         // Render diagnostics in chunks to help tooling to analyze the file faster
         val diagnosticGroups = diagnosticList.diagnostics.groupByTo(TreeMap()) { abs(it.className.hashCode()) % 200 }.entries
+		log.debug("<<< Exiting printDiagnosticConverter(diagnosticList={})", diagnosticList)
         val functionNameTemplate = "addConversions"
         printBlock("internal val KT_DIAGNOSTIC_CONVERTER: KaDiagnosticConverter = KaDiagnosticConverterBuilder.buildConverter") {
             for ([index, _] in diagnosticGroups) {
@@ -43,9 +49,11 @@ object FirDiagnosticToKaDiagnosticConverterRenderer : AbstractDiagnosticsDataCla
     }
 
     private fun SmartPrinter.printConverter(diagnostic: HLDiagnostic) {
+		log.debug(">>> Entering printConverter(diagnostic={})", diagnostic)
         print("add(${diagnostic.original.containingObjectName}.${diagnostic.original.name}")
         if (diagnostic.severity != null) {
             print(".${diagnostic.severity.name.lowercase()}Factory")
+			log.debug("<<< Exiting printConverter(diagnostic={})", diagnostic)
         }
         println(") { firDiagnostic ->")
         withIndent {
@@ -59,31 +67,41 @@ object FirDiagnosticToKaDiagnosticConverterRenderer : AbstractDiagnosticsDataCla
     }
 
     private fun SmartPrinter.printDiagnosticParameters(diagnostic: HLDiagnostic) {
+		log.debug(">>> Entering printDiagnosticParameters(diagnostic={})", diagnostic)
         printCustomParameters(diagnostic)
         println("firDiagnostic as KtPsiDiagnostic,")
         println("token,")
+		log.debug("<<< Exiting printDiagnosticParameters(diagnostic={})", diagnostic)
     }
 
 
     private fun SmartPrinter.printCustomParameters(diagnostic: HLDiagnostic) {
+		log.debug(">>> Entering printCustomParameters(diagnostic={})", diagnostic)
         diagnostic.parameters.forEach { parameter ->
             printParameter(parameter)
         }
+		log.debug("<<< Exiting printCustomParameters(diagnostic={})", diagnostic)
     }
 
     private fun SmartPrinter.printParameter(parameter: HLDiagnosticParameter) {
+		log.debug(">>> Entering printParameter(parameter={})", parameter)
         val expression = parameter.conversion.convertExpression(
             "firDiagnostic.${parameter.originalParameterName}",
             ConversionContext(currentIndentLengthInUnits, indentUnitLength)
         )
         println("$expression,")
+		log.debug("<<< Exiting printParameter(parameter={})", parameter)
     }
 
     override fun collectImportsForDiagnosticParameterReflect(diagnosticParameter: HLDiagnosticParameter): Collection<KType> {
+		log.debug(">>> Entering collectImportsForDiagnosticParameterReflect(diagnosticParameter={})", diagnosticParameter)
+		log.debug("<<< Exiting collectImportsForDiagnosticParameterReflect(diagnosticParameter={})", diagnosticParameter)
         return emptyList()
     }
 
     override fun collectImportsForDiagnosticParameterSimple(diagnosticParameter: HLDiagnosticParameter): Collection<String> {
+		log.debug(">>> Entering collectImportsForDiagnosticParameterSimple(diagnosticParameter={})", diagnosticParameter)
+		log.debug("<<< Exiting collectImportsForDiagnosticParameterSimple(diagnosticParameter={})", diagnosticParameter)
         return diagnosticParameter.importsToAdd
     }
 

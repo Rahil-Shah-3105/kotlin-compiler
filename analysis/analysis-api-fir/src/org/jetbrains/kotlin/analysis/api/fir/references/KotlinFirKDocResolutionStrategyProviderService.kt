@@ -10,9 +10,11 @@ import com.intellij.openapi.util.registry.RegistryValue
 import com.intellij.openapi.util.registry.RegistryValueListener
 import org.jetbrains.kotlin.psi.KtImplementationDetail
 import org.jetbrains.kotlin.references.utils.KotlinKDocResolutionStrategyProviderService
+import org.slf4j.LoggerFactory
 
 @OptIn(KtImplementationDetail::class)
 internal class KotlinFirKDocResolutionStrategyProviderService : KotlinKDocResolutionStrategyProviderService {
+	private val log = LoggerFactory.getLogger(KotlinFirKDocResolutionStrategyProviderService::class.java)
     @Volatile
     private var shouldUseExperimentalResolution: Boolean = true
 
@@ -22,7 +24,10 @@ internal class KotlinFirKDocResolutionStrategyProviderService : KotlinKDocResolu
 
         Registry.get(enableExperimentalKDocResolutionKey).addListener(object : RegistryValueListener {
             override fun afterValueChanged(value: RegistryValue) {
+				log.debug(">>> Entering afterValueChanged(value={})", value)
                 shouldUseExperimentalResolution = Registry.`is`(enableExperimentalKDocResolutionKey, true)
+				log.debug("afterValueChanged(value={}): shouldUseExperimentalResolution → {}", value, shouldUseExperimentalResolution)
+				log.debug("<<< Exiting afterValueChanged(value={})", value)
             }
         }, this)
     }

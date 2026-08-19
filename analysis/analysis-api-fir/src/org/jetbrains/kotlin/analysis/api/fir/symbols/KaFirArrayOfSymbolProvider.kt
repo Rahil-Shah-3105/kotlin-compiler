@@ -15,9 +15,12 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirNamedFunctionSymbol
 import org.jetbrains.kotlin.fir.types.ConeClassLikeType
 import org.jetbrains.kotlin.fir.types.resolvedType
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal object KaFirArrayOfSymbolProvider {
+	private val log = LoggerFactory.getLogger(KaFirArrayOfSymbolProvider::class.java)
     internal fun KaFirSession.arrayOfSymbol(identifier: Name): KaNamedFunctionSymbol? {
+		log.debug(">>> Entering arrayOfSymbol(identifier={})", identifier)
         val firSymbol = firSession.symbolProvider.getTopLevelCallableSymbols(
             packageFqName = StandardNames.BUILT_INS_PACKAGE_FQ_NAME,
             name = identifier,

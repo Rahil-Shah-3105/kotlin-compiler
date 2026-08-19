@@ -41,6 +41,7 @@ internal class CodeFragmentContextDeclarationCache(
      * It means this function only stores local declarations that are accessible from the code fragment.
      */
     fun registerLocalScope(symbol: IrSymbol, cache: Fir2IrScopeCache) {
+		log.debug(">>> Entering registerLocalScope(symbol={},cache={})", symbol, cache)
         if (cache.isEmpty()) {
             return
         }
@@ -61,6 +62,7 @@ internal class CodeFragmentContextDeclarationCache(
             /** Cloning here is necessary as the scope cache is cleaned up before popping. */
             collectedLocalScopes.add(cache.cloneFilteringSymbols(selfSymbols))
         }
+		log.debug("<<< Exiting registerLocalScope(symbol={},cache={})", symbol, cache)
     }
 
 
@@ -78,12 +80,18 @@ internal class CodeFragmentContextDeclarationCache(
         private set
 
     fun initialize(commonMemberStorage: Fir2IrCommonMemberStorage, evaluatorData: JvmEvaluatorData?) {
+		log.debug(">>> Entering initialize(commonMemberStorage={},evaluatorData={})", commonMemberStorage, evaluatorData)
+		import org.slf4j.LoggerFactory
         require(localDeclarationsData == null && customCommonMemberStorage == null) { "Cache is already initialized" }
 
         localDeclarationsData = evaluatorData?.localDeclarationsData
+		log.debug("initialize(commonMemberStorage={},evaluatorData={}): localDeclarationsData → {}", commonMemberStorage, evaluatorData, localDeclarationsData)
 
         customCommonMemberStorage = commonMemberStorage.cloneFilteringSymbols(selfSymbols).apply {
+			private val log = LoggerFactory.getLogger(CodeFragmentContextDeclarationCache::class.java)
             localCallableCache.addAll(collectedLocalScopes.map { it.cloneFilteringSymbols(selfSymbols) })
+			log.debug("initialize(commonMemberStorage={},evaluatorData={}): customCommonMemberStorage → {}", commonMemberStorage, evaluatorData, customCommonMemberStorage)
         }
+		log.debug("<<< Exiting initialize(commonMemberStorage={},evaluatorData={})", commonMemberStorage, evaluatorData)
     }
 }

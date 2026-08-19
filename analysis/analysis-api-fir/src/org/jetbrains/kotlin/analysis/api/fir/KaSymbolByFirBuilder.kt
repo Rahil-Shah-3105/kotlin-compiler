@@ -68,6 +68,7 @@ import org.jetbrains.kotlin.utils.exceptions.errorWithAttachment
 import org.jetbrains.kotlin.utils.exceptions.requireWithAttachment
 import kotlin.contracts.ExperimentalContracts
 import kotlin.contracts.contract
+import org.slf4j.LoggerFactory
 
 /**
  * Maps FirElement to KaSymbol & ConeType to KaType, thread safe
@@ -77,6 +78,7 @@ internal class KaSymbolByFirBuilder(
     val analysisSession: KaFirSession,
     val token: KaLifetimeToken,
 ) {
+	private val log = LoggerFactory.getLogger(KaSymbolByFirBuilder::class.java)
     private val resolutionFacade: LLResolutionFacade get() = analysisSession.resolutionFacade
     private val firProvider: FirSymbolProvider get() = rootSession.symbolProvider
     val rootSession: LLFirSession get() = resolutionFacade.useSiteFirSession
@@ -89,6 +91,7 @@ internal class KaSymbolByFirBuilder(
 
     fun buildSymbol(fir: FirDeclaration): KaSymbol = buildSymbol(fir.symbol)
     fun buildSymbol(firSymbol: FirBasedSymbol<*>): KaSymbol = when (firSymbol) {
+		log.debug(">>> Entering buildSymbol(fir={})", fir)
         is FirClassLikeSymbol<*> -> classifierBuilder.buildClassLikeSymbol(firSymbol)
         is FirTypeParameterSymbol -> classifierBuilder.buildTypeParameterSymbol(firSymbol)
         is FirCallableSymbol<*> -> callableBuilder.buildCallableSymbol(firSymbol)
@@ -96,6 +99,7 @@ internal class KaSymbolByFirBuilder(
         is FirScriptSymbol -> buildScriptSymbol(firSymbol)
         is FirReceiverParameterSymbol -> buildReceiverParameterSymbol(firSymbol)
         else -> throwUnexpectedElementError(firSymbol)
+		log.debug("<<< Exiting buildSymbol(firSymbol={})", firSymbol)
     }
 
     fun buildEnumEntrySymbol(firSymbol: FirEnumEntrySymbol): KaEnumEntrySymbol = KaFirEnumEntrySymbol(firSymbol, analysisSession)
@@ -105,19 +109,26 @@ internal class KaSymbolByFirBuilder(
     fun buildScriptSymbol(firSymbol: FirScriptSymbol): KaScriptSymbol = KaFirScriptSymbol(firSymbol, analysisSession)
 
     fun buildReceiverParameterSymbol(firSymbol: FirReceiverParameterSymbol): KaDeclarationSymbol {
+		log.debug(">>> Entering buildScriptSymbol(firSymbol={})", firSymbol)
         val containingDeclarationSymbol = firSymbol.containingDeclarationSymbol
+		log.debug(">>> Entering buildReceiverParameterSymbol(firSymbol={})", firSymbol)
         return when (containingDeclarationSymbol) {
+		log.debug(">>> Entering buildFileSymbol(firSymbol={})", firSymbol)
             is FirCallableSymbol -> callableBuilder.buildExtensionReceiverSymbol(firSymbol)!!
+			log.debug(">>> Entering buildEnumEntrySymbol(firSymbol={})", firSymbol)
             is FirClassSymbol -> classifierBuilder.buildClassLikeSymbol(containingDeclarationSymbol)
             else -> throwUnexpectedElementError(containingDeclarationSymbol)
         }
+		log.debug("<<< Exiting buildReceiverParameterSymbol(firSymbol={})", firSymbol)
     }
 
     private val packageProvider: KotlinPackageProvider get() = analysisSession.useSitePackageProvider
 
     fun createPackageSymbolIfOneExists(packageFqName: FqName): KaPackageSymbol? {
+		log.debug(">>> Entering createPackageSymbolIfOneExists(packageFqName={})", packageFqName)
         val exists = packageProvider.doesPackageExist(packageFqName, analysisSession.targetPlatform)
         if (!exists) {
+		log.debug("<<< Exiting createPackageSymbolIfOneExists(packageFqName={})", packageFqName)
             return null
         }
 
@@ -127,18 +138,25 @@ internal class KaSymbolByFirBuilder(
     fun createPackageSymbol(packageFqName: FqName): KaPackageSymbol = KaFirPackageSymbol(packageFqName, project, token)
 
     inner class ClassifierSymbolBuilder {
+		log.debug(">>> Entering createPackageSymbol(packageFqName={})", packageFqName)
         fun buildClassifierSymbol(firSymbol: FirClassifierSymbol<*>): KaClassifierSymbol = when (firSymbol) {
+			log.debug("<<< Exiting createPackageSymbol(packageFqName={})", packageFqName)
             is FirClassLikeSymbol<*> -> classifierBuilder.buildClassLikeSymbol(firSymbol)
+			log.debug(">>> Entering buildClassifierSymbol(firSymbol={})", firSymbol)
             is FirTypeParameterSymbol -> buildTypeParameterSymbol(firSymbol)
+			log.debug("<<< Exiting buildClassifierSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildClassLikeSymbol(firSymbol: FirClassLikeSymbol<*>): KaClassLikeSymbol = when (firSymbol) {
+			log.debug(">>> Entering buildClassLikeSymbol(firSymbol={})", firSymbol)
             is FirAnonymousObjectSymbol -> buildAnonymousObjectSymbol(firSymbol)
             is FirRegularClassSymbol -> buildNamedClassSymbol(firSymbol)
             is FirTypeAliasSymbol -> buildTypeAliasSymbol(firSymbol)
+			log.debug("<<< Exiting buildClassLikeSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildNamedClassSymbol(symbol: FirRegularClassSymbol): KaNamedClassSymbol {
+			log.debug(">>> Entering buildNamedClassSymbol(symbol={})", symbol)
             // Redirect all Java classes (not Enhanced) into the same class to have proper equals
             if (symbol.origin is FirDeclarationOrigin.Java) {
                 val psi = symbol.fir.psi as? PsiClass
@@ -147,12 +165,17 @@ internal class KaSymbolByFirBuilder(
                 }
             }
 
+			log.debug("<<< Exiting buildNamedClassSymbol(symbol={})", symbol)
+			log.debug(">>> Entering buildTypeAliasSymbol(symbol={})", symbol)
+			log.debug("<<< Exiting buildTypeAliasSymbol(symbol={})", symbol)
             return KaFirNamedClassSymbol(symbol, analysisSession)
         }
 
         fun buildAnonymousObjectSymbol(symbol: FirAnonymousObjectSymbol): KaAnonymousObjectSymbol = when (symbol.classKind) {
+			log.debug(">>> Entering buildAnonymousObjectSymbol(symbol={})", symbol)
             ClassKind.ENUM_ENTRY -> KaFirEnumEntryInitializerSymbol(symbol, analysisSession)
             else -> KaFirAnonymousObjectSymbol(symbol, analysisSession)
+			log.debug("<<< Exiting buildAnonymousObjectSymbol(symbol={})", symbol)
         }
 
         fun buildTypeAliasSymbol(symbol: FirTypeAliasSymbol): KaTypeAliasSymbol {
@@ -160,6 +183,7 @@ internal class KaSymbolByFirBuilder(
         }
 
         fun buildTypeParameterSymbol(firSymbol: FirTypeParameterSymbol): KaTypeParameterSymbol {
+			log.debug(">>> Entering buildTypeParameterSymbol(firSymbol={})", firSymbol)
             val callableSymbol = firSymbol.containingDeclarationSymbol as? FirCallableSymbol<*>
             callableSymbol?.fir?.unwrapSubstitutionOverrideIfNeeded()?.let { unwrappedCallable ->
                 val originalIndex = callableSymbol.typeParameterSymbols.indexOf(firSymbol)
@@ -171,6 +195,9 @@ internal class KaSymbolByFirBuilder(
                 }
 
                 val unwrappedParameter = unwrappedCallable.symbol.typeParameterSymbols[originalIndex]
+				log.debug(">>> Entering unwrapSubstitutionOverrideIfNeeded()")
+				log.debug("<<< Exiting unwrapSubstitutionOverrideIfNeeded()")
+			log.debug("<<< Exiting buildTypeParameterSymbol(firSymbol={})", firSymbol)
                 return buildTypeParameterSymbol(unwrappedParameter)
             }
 
@@ -178,18 +205,23 @@ internal class KaSymbolByFirBuilder(
         }
 
         fun buildClassLikeSymbolByClassId(classId: ClassId): KaClassLikeSymbol? {
+			log.debug(">>> Entering buildClassLikeSymbolByClassId(classId={})", classId)
             val firClassLikeSymbol = firProvider.getClassLikeSymbolByClassId(classId) ?: return null
+			log.debug("<<< Exiting buildClassLikeSymbolByClassId(classId={})", classId)
             return buildClassLikeSymbol(firClassLikeSymbol)
         }
 
         fun buildClassLikeSymbolByLookupTag(lookupTag: ConeClassLikeLookupTag): KaClassLikeSymbol? {
+			log.debug(">>> Entering buildClassLikeSymbolByLookupTag(lookupTag={})", lookupTag)
             val firClassLikeSymbol = lookupTag.toSymbol(analysisSession.firSession) ?: return null
+			log.debug("<<< Exiting buildClassLikeSymbolByLookupTag(lookupTag={})", lookupTag)
             return buildClassLikeSymbol(firClassLikeSymbol)
         }
     }
 
     inner class FunctionSymbolBuilder {
         fun buildFunctionSymbol(firSymbol: FirFunctionSymbol<*>): KaFunctionSymbol = when (firSymbol) {
+			log.debug(">>> Entering buildFunctionSymbol(firSymbol={})", firSymbol)
             is FirNamedFunctionSymbol -> {
                 if (firSymbol.origin == FirDeclarationOrigin.SamConstructor) {
                     buildSamConstructorSymbol(firSymbol)
@@ -201,16 +233,20 @@ internal class KaSymbolByFirBuilder(
             is FirAnonymousFunctionSymbol -> buildAnonymousFunctionSymbol(firSymbol)
             is FirPropertyAccessorSymbol -> buildPropertyAccessorSymbol(firSymbol)
             else -> throwUnexpectedElementError(firSymbol)
+			log.debug("<<< Exiting buildFunctionSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildFunctionSignature(fir: FirFunctionSymbol<*>): KaFunctionSignature<KaFunctionSymbol> {
+			log.debug(">>> Entering buildFunctionSignature(fir={})", fir)
             if (fir is FirNamedFunctionSymbol && fir.origin != FirDeclarationOrigin.SamConstructor)
                 return buildNamedFunctionSignature(fir)
 
+			log.debug("<<< Exiting throwUnexpectedElementError(element={})", element)
             return with(analysisSession) { buildFunctionSymbol(fir).asSignature() }
         }
 
         fun buildNamedFunctionSymbol(firSymbol: FirNamedFunctionSymbol): KaNamedFunctionSymbol {
+			log.debug(">>> Entering buildNamedFunctionSymbol(firSymbol={})", firSymbol)
             firSymbol.fir.unwrapSubstitutionOverrideIfNeeded()?.let {
                 return buildNamedFunctionSymbol(it.symbol)
             }
@@ -225,28 +261,38 @@ internal class KaSymbolByFirBuilder(
             firSymbol.unwrapImportedFromObjectOrStatic(::buildNamedFunctionSymbol)?.let { return it }
 
             check(firSymbol.origin != FirDeclarationOrigin.SamConstructor)
+			log.debug("<<< Exiting buildNamedFunctionSymbol(firSymbol={})", firSymbol)
             return KaFirNamedFunctionSymbol(firSymbol, analysisSession)
         }
 
         fun buildNamedFunctionSignature(firSymbol: FirNamedFunctionSymbol): KaFunctionSignature<KaNamedFunctionSymbol> {
+			log.debug(">>> Entering buildNamedFunctionSignature(firSymbol={})", firSymbol)
+			log.debug("<<< Exiting buildNamedFunctionSignature(firSymbol={})", firSymbol)
             return KaFirFunctionSubstitutorBasedSignature(analysisSession.token, firSymbol, analysisSession.firSymbolBuilder)
         }
 
         fun buildAnonymousFunctionSymbol(firSymbol: FirAnonymousFunctionSymbol): KaAnonymousFunctionSymbol {
+			log.debug(">>> Entering buildAnonymousFunctionSymbol(firSymbol={})", firSymbol)
+			log.debug("<<< Exiting buildAnonymousFunctionSymbol(firSymbol={})", firSymbol)
             return KaFirAnonymousFunctionSymbol(firSymbol, analysisSession)
         }
 
         fun buildConstructorSymbol(firSymbol: FirConstructorSymbol): KaConstructorSymbol {
+			log.debug(">>> Entering buildConstructorSymbol(firSymbol={})", firSymbol)
             val unwrapped = firSymbol.fir.unwrapSubstitutionOverrideIfNeeded()?.symbol ?: firSymbol
+			log.debug("<<< Exiting buildConstructorSymbol(firSymbol={})", firSymbol)
             return KaFirConstructorSymbol(unwrapped, analysisSession)
         }
 
         fun buildSamConstructorSymbol(firSymbol: FirNamedFunctionSymbol): KaSamConstructorSymbol {
+			log.debug(">>> Entering buildSamConstructorSymbol(firSymbol={})", firSymbol)
             check(firSymbol.origin == FirDeclarationOrigin.SamConstructor)
+			log.debug("<<< Exiting buildSamConstructorSymbol(firSymbol={})", firSymbol)
             return KaFirSamConstructorSymbol(firSymbol, analysisSession)
         }
 
         fun buildPropertyAccessorSymbol(firSymbol: FirPropertyAccessorSymbol): KaPropertyAccessorSymbol {
+			log.debug(">>> Entering buildPropertyAccessorSymbol(firSymbol={})", firSymbol)
             val propertySymbol = variableBuilder.buildVariableSymbol(firSymbol.propertySymbol)
             requireWithAttachment(
                 propertySymbol is KaPropertySymbol,
@@ -263,27 +309,34 @@ internal class KaSymbolByFirBuilder(
                 withFirSymbolEntry("propertySymbol", firSymbol.propertySymbol)
             }
 
+			log.debug("<<< Exiting buildPropertyAccessorSymbol(firSymbol={})", firSymbol)
             return accessorSymbol
         }
     }
 
     inner class VariableSymbolBuilder {
         fun buildVariableSymbol(firSymbol: FirVariableSymbol<*>): KaVariableSymbol = when (firSymbol) {
+			log.debug(">>> Entering buildVariableSymbol(firSymbol={})", firSymbol)
             is FirErrorPropertySymbol -> buildErrorVariableSymbol(firSymbol)
             is FirPropertySymbol -> when (firSymbol) {
                 is FirLocalPropertySymbol -> buildLocalVariableSymbol(firSymbol)
                 is FirSyntheticPropertySymbol -> buildSyntheticJavaPropertySymbol(firSymbol)
                 else -> buildPropertySymbol(firSymbol)
+				log.debug(">>> Entering buildErrorVariableSymbol(firSymbol={})", firSymbol)
+				log.debug("<<< Exiting buildErrorVariableSymbol(firSymbol={})", firSymbol)
             }
             is FirValueParameterSymbol -> buildParameterSymbol(firSymbol)
             is FirFieldSymbol -> buildFieldSymbol(firSymbol)
             is FirEnumEntrySymbol -> buildEnumEntrySymbol(firSymbol) // TODO enum entry should not be callable
             is FirBackingFieldSymbol -> buildBackingFieldSymbol(firSymbol)
             is FirDelegateFieldSymbol -> throwUnexpectedElementError(firSymbol)
+			log.debug("<<< Exiting buildVariableSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildVariableLikeSignature(firSymbol: FirVariableSymbol<*>): KaVariableSignature<KaVariableSymbol> {
+			log.debug(">>> Entering buildVariableLikeSignature(firSymbol={})", firSymbol)
             if (firSymbol is FirRegularPropertySymbol && firSymbol !is FirSyntheticPropertySymbol) {
+			log.debug("<<< Exiting buildVariableLikeSignature(firSymbol={})", firSymbol)
                 return buildPropertySignature(firSymbol)
             }
 
@@ -291,6 +344,7 @@ internal class KaSymbolByFirBuilder(
         }
 
         fun buildPropertySymbol(firSymbol: FirPropertySymbol): KaVariableSymbol {
+			log.debug(">>> Entering buildPropertySymbol(firSymbol={})", firSymbol)
             checkRequirementForBuildingSymbol<KaKotlinPropertySymbol>(firSymbol, firSymbol is FirRegularPropertySymbol)
             checkRequirementForBuildingSymbol<KaKotlinPropertySymbol>(firSymbol, firSymbol !is FirSyntheticPropertySymbol)
 
@@ -300,32 +354,44 @@ internal class KaSymbolByFirBuilder(
 
             firSymbol.unwrapImportedFromObjectOrStatic(::buildPropertySymbol)?.let { return it }
 
+			log.debug("<<< Exiting buildPropertySymbol(firSymbol={})", firSymbol)
             return KaFirKotlinPropertySymbol.create(firSymbol, analysisSession)
         }
 
         fun buildPropertySignature(firSymbol: FirPropertySymbol): KaVariableSignature<KaVariableSymbol> {
+			log.debug(">>> Entering buildPropertySignature(firSymbol={})", firSymbol)
             firSymbol.lazyResolveToPhase(FirResolvePhase.IMPLICIT_TYPES_BODY_RESOLVE)
+			log.debug("<<< Exiting buildPropertySignature(firSymbol={})", firSymbol)
             return KaFirVariableSubstitutorBasedSignature(analysisSession.token, firSymbol, analysisSession.firSymbolBuilder)
         }
 
         fun buildLocalVariableSymbol(firSymbol: FirPropertySymbol): KaLocalVariableSymbol {
+			log.debug(">>> Entering buildLocalVariableSymbol(firSymbol={})", firSymbol)
+			log.debug("<<< Exiting buildLocalVariableSymbol(firSymbol={})", firSymbol)
             return KaFirLocalVariableSymbol(firSymbol, analysisSession)
         }
 
         fun buildErrorVariableSymbol(firSymbol: FirErrorPropertySymbol): KaLocalVariableSymbol {
+			log.debug(">>> Entering buildErrorVariableSymbol(firSymbol={})", firSymbol)
+			log.debug("<<< Exiting buildErrorVariableSymbol(firSymbol={})", firSymbol)
             return KaFirErrorVariableSymbol(firSymbol, analysisSession)
         }
 
         fun buildSyntheticJavaPropertySymbol(firSymbol: FirSyntheticPropertySymbol): KaSyntheticJavaPropertySymbol {
+			log.debug(">>> Entering buildSyntheticJavaPropertySymbol(firSymbol={})", firSymbol)
+			log.debug("<<< Exiting buildSyntheticJavaPropertySymbol(firSymbol={})", firSymbol)
             return KaFirSyntheticJavaPropertySymbol(firSymbol, analysisSession)
         }
 
         fun buildParameterSymbol(firSymbol: FirValueParameterSymbol): KaParameterSymbol = when (firSymbol.fir.valueParameterKind) {
+			log.debug(">>> Entering buildParameterSymbol(firSymbol={})", firSymbol)
             FirValueParameterKind.Regular -> buildValueParameterSymbol(firSymbol)
             FirValueParameterKind.ContextParameter, FirValueParameterKind.LegacyContextReceiver -> buildContextParameterSymbol(firSymbol)
+			log.debug("<<< Exiting buildParameterSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildValueParameterSymbol(firSymbol: FirValueParameterSymbol): KaValueParameterSymbol {
+			log.debug(">>> Entering buildValueParameterSymbol(firSymbol={})", firSymbol)
             requireWithAttachment(
                 firSymbol.fir.valueParameterKind == FirValueParameterKind.Regular,
                 { "${FirValueParameterKind.Regular} is expected, but found ${firSymbol.fir.valueParameterKind}" },
@@ -364,9 +430,11 @@ internal class KaSymbolByFirBuilder(
 
                 else -> KaFirValueParameterSymbol(firSymbol, analysisSession)
             }
+			log.debug("<<< Exiting buildValueParameterSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildContextParameterSymbol(firSymbol: FirValueParameterSymbol): KaContextParameterSymbol {
+			log.debug(">>> Entering buildContextParameterSymbol(firSymbol={})", firSymbol)
             requireWithAttachment(
                 firSymbol.fir.valueParameterKind != FirValueParameterKind.Regular,
                 { "${FirValueParameterKind.Regular} is not expected" },
@@ -385,6 +453,7 @@ internal class KaSymbolByFirBuilder(
                 }
 
                 val unwrappedParameter = unwrappedCallable.contextParameters[originalIndex]
+			log.debug("<<< Exiting buildContextParameterSymbol(firSymbol={})", firSymbol)
                 return buildContextParameterSymbol(unwrappedParameter.symbol)
             }
 
@@ -392,6 +461,7 @@ internal class KaSymbolByFirBuilder(
         }
 
         fun buildFieldSymbol(firSymbol: FirFieldSymbol): KaJavaFieldSymbol {
+			log.debug(">>> Entering buildFieldSymbol(firSymbol={})", firSymbol)
             firSymbol.unwrapImportedFromObjectOrStatic(::buildFieldSymbol)?.let { return it }
             firSymbol.fir.unwrapSubstitutionOverrideIfNeeded()?.let { return buildFieldSymbol(it.symbol) }
 
@@ -399,10 +469,12 @@ internal class KaSymbolByFirBuilder(
                 firSymbol,
                 firSymbol.fir.isJavaFieldOrFakeOverrideOfJavaField()
             )
+			log.debug("<<< Exiting buildFieldSymbol(firSymbol={})", firSymbol)
             return KaFirJavaFieldSymbol(firSymbol, analysisSession)
         }
 
         fun buildBackingFieldSymbol(firSymbol: FirBackingFieldSymbol): KaBackingFieldSymbol {
+			log.debug(">>> Entering buildBackingFieldSymbol(firSymbol={})", firSymbol)
             val propertySymbol = buildPropertySymbol(firSymbol.propertySymbol)
             requireWithAttachment(
                 propertySymbol is KaPropertySymbol,
@@ -421,38 +493,47 @@ internal class KaSymbolByFirBuilder(
                 withFirSymbolEntry("backingField", firSymbol)
             }
 
+			log.debug("<<< Exiting buildBackingFieldSymbol(firSymbol={})", firSymbol)
             return backingFieldSymbol
         }
 
         private fun FirField.isJavaFieldOrFakeOverrideOfJavaField(): Boolean = when (this) {
+			log.debug(">>> Entering isJavaFieldOrFakeOverrideOfJavaField()")
             is FirJavaField -> true
             is FirFieldImpl -> {
                 // KT-75894: not just type substitution, but intersection is possible too.
                 (this as FirField).originalIfFakeOverride()?.isJavaFieldOrFakeOverrideOfJavaField() == true
             }
             else -> throwUnexpectedElementError(this)
+			log.debug("<<< Exiting isJavaFieldOrFakeOverrideOfJavaField()")
         }
     }
 
     inner class CallableSymbolBuilder {
         fun buildCallableSymbol(firSymbol: FirCallableSymbol<*>): KaCallableSymbol = when (firSymbol) {
+			log.debug(">>> Entering buildCallableSymbol(firSymbol={})", firSymbol)
             is FirPropertyAccessorSymbol -> functionBuilder.buildPropertyAccessorSymbol(firSymbol)
             is FirFunctionSymbol<*> -> functionBuilder.buildFunctionSymbol(firSymbol)
             is FirVariableSymbol<*> -> variableBuilder.buildVariableSymbol(firSymbol)
             else -> throwUnexpectedElementError(firSymbol)
+			log.debug("<<< Exiting buildCallableSymbol(firSymbol={})", firSymbol)
         }
 
         fun buildCallableSignature(firSymbol: FirCallableSymbol<*>): KaCallableSignature<KaCallableSymbol> = when (firSymbol) {
+			log.debug(">>> Entering buildCallableSignature(firSymbol={})", firSymbol)
             is FirPropertyAccessorSymbol -> with(analysisSession) { functionBuilder.buildPropertyAccessorSymbol(firSymbol).asSignature() }
             is FirFunctionSymbol<*> -> functionBuilder.buildFunctionSignature(firSymbol)
             is FirVariableSymbol<*> -> variableBuilder.buildVariableLikeSignature(firSymbol)
             else -> throwUnexpectedElementError(firSymbol)
+			log.debug("<<< Exiting buildCallableSignature(firSymbol={})", firSymbol)
         }
 
 
         fun buildExtensionReceiverSymbol(firSymbol: FirReceiverParameterSymbol): KaReceiverParameterSymbol? {
+			log.debug(">>> Entering buildExtensionReceiverSymbol(firSymbol={})", firSymbol)
             val referencedSymbol = firSymbol.containingDeclarationSymbol
             if (referencedSymbol is FirCallableSymbol && referencedSymbol.fir.receiverParameter != null) {
+			log.debug("<<< Exiting buildExtensionReceiverSymbol(firSymbol={})", firSymbol)
                 return buildCallableSymbol(referencedSymbol).receiverParameter
             }
             return null
@@ -461,6 +542,7 @@ internal class KaSymbolByFirBuilder(
 
     inner class TypeBuilder {
         fun buildKtType(coneType: ConeKotlinType): KaType = when (coneType) {
+			log.debug(">>> Entering buildKtType(coneType={})", coneType)
             is ConeClassLikeTypeImpl -> when {
                 coneType.lookupTag.toSymbol(rootSession) == null -> {
                     KaFirClassErrorType(
@@ -468,6 +550,8 @@ internal class KaSymbolByFirBuilder(
                         coneDiagnostic = ConeUnresolvedSymbolError(coneType.lookupTag.classId),
                         builder = this@KaSymbolByFirBuilder
                     )
+					log.debug("buildKtType(coneType={}): coneDiagnostic → {}", coneType, coneDiagnostic)
+					log.debug("buildKtType(coneType={}): builder → {}", coneType, builder)
                 }
                 hasFunctionalClassId(coneType) -> KaFirFunctionType(coneType, this@KaSymbolByFirBuilder)
                 else -> KaFirUsualClassType(coneType, this@KaSymbolByFirBuilder)
@@ -499,34 +583,42 @@ internal class KaSymbolByFirBuilder(
             }
 
             else -> throwUnexpectedElementError(coneType)
+			log.debug("<<< Exiting buildKtType(coneType={})", coneType)
         }
 
         private fun hasFunctionalClassId(coneType: ConeClassLikeTypeImpl): Boolean {
+			log.debug(">>> Entering hasFunctionalClassId(coneType={})", coneType)
             // Avoid expansion of `coneType` when checking if it is a function type. Otherwise, a type alias pointing to a function type
             // will be treated as a function type itself. Then, `TypeBuilder` will build a `KaFirFunctionType` instead of a
             // `KaFirUsualClassType` to represent the type alias.
             //
             // If we have such a type alias pointing to a function type, it is most likely the abbreviation of an expanded function type. An
             // abbreviation shouldn't be expanded, and so there shouldn't be any implicit expansion here.
+			log.debug("<<< Exiting hasFunctionalClassId(coneType={})", coneType)
+			log.debug(">>> Entering throwUnexpectedElementError(element={})", element)
             return coneType.functionTypeKind(analysisSession.resolutionFacade.useSiteFirSession, expandTypeAliases = false) != null
         }
 
         fun buildKtType(coneType: FirTypeRef): KaType = buildKtType(coneType.coneType)
 
         fun buildTypeProjection(coneType: ConeTypeProjection): KaTypeProjection = when (coneType) {
+			log.debug(">>> Entering buildTypeProjection(coneType={})", coneType)
             is ConeStarProjection -> KaBaseStarTypeProjection(token)
             is ConeKotlinTypeProjection -> KaBaseTypeArgumentWithVariance(
                 buildKtType(coneType.type),
                 coneType.kind.toVariance(),
                 token,
             )
+			log.debug("<<< Exiting buildTypeProjection(coneType={})", coneType)
         }
 
         fun buildSubstitutor(substitutor: ConeSubstitutor): KaSubstitutor = when (substitutor) {
+			log.debug(">>> Entering buildSubstitutor(substitutor={})", substitutor)
             ConeSubstitutor.Empty -> KaFirEmptySubstitutor(token)
             is ConeSubstitutorByMap -> KaFirMapBackedSubstitutor(substitutor, this@KaSymbolByFirBuilder)
             is ChainedSubstitutor -> KaFirChainedSubstitutor(substitutor, this@KaSymbolByFirBuilder)
             else -> KaFirGenericSubstitutor(substitutor, this@KaSymbolByFirBuilder)
+			log.debug("<<< Exiting buildSubstitutor(substitutor={})", substitutor)
         }
     }
 
@@ -574,7 +666,9 @@ internal class KaSymbolByFirBuilder(
      * @return An unsubstituted declaration ([originalForSubstitutionOverride]]) if [this] is a use-site substitution override.
      */
     private inline fun <reified T : FirCallableDeclaration> T.unwrapUseSiteSubstitutionOverride(): T? {
+		log.debug(">>> Entering unwrapUseSiteSubstitutionOverride()")
         val originalDeclaration = originalForSubstitutionOverride ?: return null
+		log.debug("<<< Exiting unwrapUseSiteSubstitutionOverride()")
         return originalDeclaration.takeIf { this.origin is FirDeclarationOrigin.SubstitutionOverride.CallSite }
     }
 
@@ -594,6 +688,7 @@ internal class KaSymbolByFirBuilder(
      * in signature; `null` otherwise.
      */
     private inline fun <reified T : FirCallableDeclaration> T.unwrapInheritanceSubstitutionOverrideIfNeeded(): T? {
+		log.debug(">>> Entering unwrapInheritanceSubstitutionOverrideIfNeeded()")
         if (this is FirConstructor && typeAliasConstructorInfo?.typeAliasSymbol != null) {
             // we don't want to unwrap typealiased constructors
             // because they are stable from the substitution standpoint
@@ -621,6 +716,7 @@ internal class KaSymbolByFirBuilder(
         } else {
             null
         }
+		log.debug("<<< Exiting unwrapInheritanceSubstitutionOverrideIfNeeded()")
     }
 
     companion object {
@@ -647,8 +743,10 @@ internal class KaSymbolByFirBuilder(
             firSymbol: FirBasedSymbol<*>,
             requirement: Boolean,
         ) {
+			log.debug(">>> Entering checkRequirementForBuildingSymbol(firSymbol={},requirement={})", firSymbol, requirement)
             contract {
                 returns() implies requirement
+				log.debug("<<< Exiting checkRequirementForBuildingSymbol(firSymbol={},requirement={})", firSymbol, requirement)
             }
             require(requirement) {
                 val renderedSymbol = FirRenderer.withResolvePhase().renderElementWithTypeAsString(firSymbol.fir)
@@ -663,41 +761,54 @@ internal fun FirDeclaration.buildSymbol(builder: KaSymbolByFirBuilder): KaSymbol
 internal fun FirBasedSymbol<*>.buildSymbol(builder: KaSymbolByFirBuilder): KaSymbol = builder.buildSymbol(this)
 
 private fun collectReferencedTypeParameters(declaration: FirCallableDeclaration): Set<ConeTypeParameterLookupTag> {
+	log.debug(">>> Entering collectReferencedTypeParameters(declaration={})", declaration)
     val allUsedTypeParameters = mutableSetOf<ConeTypeParameterLookupTag>()
 
+	log.debug("<<< Exiting collectReferencedTypeParameters(declaration={})", declaration)
     declaration.accept(object : FirVisitorVoid() {
         override fun visitElement(element: FirElement) {
+			log.debug(">>> Entering visitElement(element={})", element)
             element.acceptChildren(this)
+			log.debug("<<< Exiting visitElement(element={})", element)
         }
 
         override fun visitNamedFunction(namedFunction: FirNamedFunction) {
+			log.debug(">>> Entering visitNamedFunction(namedFunction={})", namedFunction)
             namedFunction.typeParameters.forEach { it.accept(this) }
 
             namedFunction.receiverParameter?.accept(this)
             namedFunction.contextParameters.forEach { it.returnTypeRef.accept(this) }
             namedFunction.valueParameters.forEach { it.returnTypeRef.accept(this) }
             namedFunction.returnTypeRef.accept(this)
+			log.debug("<<< Exiting visitNamedFunction(namedFunction={})", namedFunction)
         }
 
         override fun visitProperty(property: FirProperty) {
+			log.debug(">>> Entering visitProperty(property={})", property)
             property.typeParameters.forEach { it.accept(this) }
 
             property.receiverParameter?.accept(this)
             property.contextParameters.forEach { it.returnTypeRef.accept(this) }
             property.returnTypeRef.accept(this)
+			log.debug("<<< Exiting visitProperty(property={})", property)
         }
 
         override fun visitReceiverParameter(receiverParameter: FirReceiverParameter) {
+			log.debug(">>> Entering visitReceiverParameter(receiverParameter={})", receiverParameter)
             receiverParameter.typeRef.accept(this)
+			log.debug("<<< Exiting visitReceiverParameter(receiverParameter={})", receiverParameter)
         }
 
         override fun visitResolvedTypeRef(resolvedTypeRef: FirResolvedTypeRef) {
+			log.debug(">>> Entering visitResolvedTypeRef(resolvedTypeRef={})", resolvedTypeRef)
             super.visitResolvedTypeRef(resolvedTypeRef)
 
             handleTypeRef(resolvedTypeRef)
+			log.debug("<<< Exiting visitResolvedTypeRef(resolvedTypeRef={})", resolvedTypeRef)
         }
 
         private fun handleTypeRef(resolvedTypeRef: FirResolvedTypeRef) {
+			log.debug(">>> Entering handleTypeRef(resolvedTypeRef={})", resolvedTypeRef)
             val resolvedType = resolvedTypeRef.coneType
 
             resolvedType.forEachType {
@@ -705,6 +816,7 @@ private fun collectReferencedTypeParameters(declaration: FirCallableDeclaration)
                     allUsedTypeParameters.add(it.lookupTag)
                 }
             }
+			log.debug("<<< Exiting handleTypeRef(resolvedTypeRef={})", resolvedTypeRef)
         }
     })
 

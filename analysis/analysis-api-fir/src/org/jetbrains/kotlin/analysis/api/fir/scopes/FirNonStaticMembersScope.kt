@@ -18,11 +18,13 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirCallableSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirClassifierSymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirConstructorSymbol
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 /**
  * [FirNonStaticMembersScope] includes non-static callables and inner classes.
  *
  * Inner classes are included because they are accessible from a value of the outer class. For example:
+private val log = LoggerFactory.getLogger(FirNonStaticMembersScope::class.java)
  *
  * ```
  * class Outer {
@@ -44,26 +46,36 @@ internal class FirNonStaticMembersScope(
     override fun isTargetCallable(callable: FirCallableSymbol<*>): Boolean = !callable.fir.isStatic
 
     override fun processDeclaredConstructors(processor: (FirConstructorSymbol) -> Unit) {
+		log.debug(">>> Entering processDeclaredConstructors(processor={})", processor)
         delegate.processDeclaredConstructors(processor)
+		log.debug(">>> Entering isTargetCallable(callable={})", callable)
+		log.debug("<<< Exiting processDeclaredConstructors(processor={})", processor)
     }
 
     override fun getClassifierNames(): Set<Name> = delegate.getClassifierNames()
 
     override fun processClassifiersByNameWithSubstitution(name: Name, processor: (FirClassifierSymbol<*>, ConeSubstitutor) -> Unit) {
+		log.debug(">>> Entering getClassifierNames()")
         delegate.processInnerClassesByName(name, processor)
+		log.debug(">>> Entering processClassifiersByNameWithSubstitution(name={},processor={})", name, processor)
+		log.debug("<<< Exiting processClassifiersByNameWithSubstitution(name={},processor={})", name, processor)
     }
 
     @DelicateScopeAPI
     override fun withReplacedSessionOrNull(newSession: FirSession, newScopeSession: ScopeSession): FirNonStaticMembersScope? {
+		log.debug(">>> Entering withReplacedSessionOrNull(newSession={},newScopeSession={})", newSession, newScopeSession)
+		log.debug("<<< Exiting withReplacedSessionOrNull(newSession={},newScopeSession={})", newSession, newScopeSession)
         return delegate.withReplacedSessionOrNull(newSession, newScopeSession)?.let { FirNonStaticMembersScope(it) }
     }
 }
 
 internal fun FirScope.processInnerClassesByName(name: Name, processor: (FirClassifierSymbol<*>, ConeSubstitutor) -> Unit) {
+	log.debug(">>> Entering processInnerClassesByName(name={},processor={})", name, processor)
     processClassifiersByNameWithSubstitution(name) { classifier, substitutor ->
         val firDeclaration = classifier.fir
         if (firDeclaration is FirMemberDeclaration && firDeclaration.isInner) {
             processor(classifier, substitutor)
         }
     }
+	log.debug("<<< Exiting processInnerClassesByName(name={},processor={})", name, processor)
 }

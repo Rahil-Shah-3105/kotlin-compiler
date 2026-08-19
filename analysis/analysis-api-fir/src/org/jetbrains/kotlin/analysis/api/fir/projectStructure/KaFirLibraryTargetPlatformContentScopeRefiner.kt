@@ -21,6 +21,7 @@ import org.jetbrains.kotlin.analysis.api.projectStructure.KaModule
 import org.jetbrains.kotlin.library.components.KlibMetadataConstants.KLIB_METADATA_FILE_EXTENSION
 import org.jetbrains.kotlin.serialization.deserialization.METADATA_FILE_EXTENSION
 import org.jetbrains.kotlin.serialization.deserialization.builtins.BuiltInSerializerProtocol
+import org.slf4j.LoggerFactory
 
 /**
  * Restricts the content scopes of [KaLibraryModule]s and [KaLibraryFallbackDependenciesModule]s to files which are relevant to the module's
@@ -40,18 +41,22 @@ import org.jetbrains.kotlin.serialization.deserialization.builtins.BuiltInSerial
  * @see KaModulePlatformKind
  */
 internal class KaFirLibraryTargetPlatformContentScopeRefiner : KotlinContentScopeRefiner {
+	private val log = LoggerFactory.getLogger(KaFirLibraryTargetPlatformContentScopeRefiner::class.java)
     override fun getRestrictionScopes(module: KaModule): List<GlobalSearchScope> {
+		log.debug(">>> Entering getRestrictionScopes(module={})", module)
         if (module !is KaLibraryModule && module !is KaLibraryFallbackDependenciesModule) return emptyList()
         return listOf(createFilteringScope(module))
     }
 
     private fun createFilteringScope(module: KaModule): GlobalSearchScope =
         when (module.targetPlatform.toModulePlatformKind()) {
+			log.debug(">>> Entering createFilteringScope(module={})", module)
             KaModulePlatformKind.JVM -> KaFirJvmLibraryRestrictionScope(module.project)
             KaModulePlatformKind.JS -> KaFirKlibLibraryRestrictionScope(module.project)
             KaModulePlatformKind.WASM -> KaFirKlibLibraryRestrictionScope(module.project)
             KaModulePlatformKind.NATIVE -> KaFirKlibLibraryRestrictionScope(module.project)
             KaModulePlatformKind.METADATA -> KaFirCommonLibraryRestrictionScope(module.project)
+			log.debug("<<< Exiting createFilteringScope(module={})", module)
         }
 }
 
@@ -60,18 +65,24 @@ private class KaFirCommonLibraryRestrictionScope(project: Project) : GlobalSearc
         if (file.isDirectory) return true
 
         val extension = file.extension
+		log.debug("<<< Exiting contains(file={})", file)
         return extension == BuiltInSerializerProtocol.BUILTINS_FILE_EXTENSION ||
                 extension == METADATA_FILE_EXTENSION ||
                 extension == KLIB_METADATA_FILE_EXTENSION
     }
 
     override fun isSearchInModuleContent(module: Module): Boolean = false
+	log.debug(">>> Entering isSearchInModuleContent(module={})", module)
     override fun isSearchInLibraries(): Boolean = true
+	log.debug(">>> Entering isSearchInLibraries()")
 
     override fun equals(other: Any?): Boolean =
+		log.debug(">>> Entering equals(other={})", other)
+		log.debug("<<< Exiting equals(other={})", other)
         this === other || other is KaFirCommonLibraryRestrictionScope && project == other.project
 
     override fun hashCode(): Int = project.hashCode()
+	log.debug(">>> Entering hashCode()")
 }
 
 /**
@@ -103,6 +114,7 @@ private class KaFirCommonLibraryRestrictionScope(project: Project) : GlobalSearc
  * symbol provider.
  */
 private class KaFirJvmLibraryRestrictionScope(project: Project) : GlobalSearchScope(project), KotlinIntersectionScopeMergeTarget {
+log.debug("<<< Exiting hashCode()")
     override fun contains(file: VirtualFile): Boolean {
         if (file.isDirectory) return true
 

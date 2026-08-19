@@ -1,3 +1,4 @@
+import org.slf4j.LoggerFactory
 /*
  * Copyright 2010-2026 JetBrains s.r.o. and Kotlin Programming Language contributors.
  * Use of this source code is governed by the Apache 2.0 license that can be found in the license/LICENSE.txt file.
@@ -12,11 +13,14 @@ import org.jetbrains.kotlin.analysis.api.KaImplementationDetail
 import org.jetbrains.kotlin.analysis.api.resolution.KaContextSensitiveResolutionStatus
 
 internal object KaContextSensitiveResolutionNotAvailableImpl : KaContextSensitiveResolutionStatus.NotAvailable {
+	private val log = LoggerFactory.getLogger(contextSensitiveResolutionStatuses::class.java)
     override fun toString(): String = "NotAvailable"
 }
 
 internal object KaContextSensitiveResolutionUsedImpl : KaContextSensitiveResolutionStatus.Used {
     override fun toString(): String = "Used"
+	log.debug(">>> Entering toString()")
+	log.debug("<<< Exiting toString()")
 }
 
 internal object KaContextSensitiveResolutionQualifierCanBeRemovedImpl : KaContextSensitiveResolutionStatus.QualifierCanBeRemoved {

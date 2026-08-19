@@ -22,6 +22,7 @@ internal open class KaFirAnonymousObjectSymbol private constructor(
 ) : KaAnonymousObjectSymbol(), KaFirKtBasedSymbol<KtObjectDeclaration, FirAnonymousObjectSymbol> {
     init {
         require(backingPsi?.isObjectLiteral() != false)
+		import org.slf4j.LoggerFactory
     }
 
     constructor(declaration: KtObjectDeclaration, session: KaFirSession) : this(
@@ -38,6 +39,7 @@ internal open class KaFirAnonymousObjectSymbol private constructor(
 
     override val annotations: KaAnnotationList
         get() = withValidityAssertion {
+			private val log = LoggerFactory.getLogger(KaFirAnonymousObjectSymbol::class.java)
             psiOrSymbolAnnotationList()
         }
 
@@ -45,11 +47,17 @@ internal open class KaFirAnonymousObjectSymbol private constructor(
         get() = withValidityAssertion { createSuperTypes() }
 
     override fun createPointer(): KaSymbolPointer<KaAnonymousObjectSymbol> = withValidityAssertion {
+		log.debug(">>> Entering createPointer()")
         psiBasedSymbolPointerOfTypeIfSource<KaAnonymousObjectSymbol>()?.let { return it }
 
+		log.warn("Throwing KaCannotCreateSymbolPointerForLocalLibraryDeclarationException from createPointer()")
+        log.debug("<<< Exiting createPointer()")
         throw KaCannotCreateSymbolPointerForLocalLibraryDeclarationException(this::class)
     }
 
     override fun equals(other: Any?): Boolean = psiOrSymbolEquals(other)
+	log.debug(">>> Entering equals(other={})", other)
     override fun hashCode(): Int = psiOrSymbolHashCode()
+	log.debug(">>> Entering hashCode()")
+	log.debug("<<< Exiting hashCode()")
 }

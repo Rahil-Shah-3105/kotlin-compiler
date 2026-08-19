@@ -8,12 +8,16 @@ package org.jetbrains.kotlin.analysis.api.fir.statistics
 import com.intellij.openapi.project.Project
 import org.jetbrains.kotlin.analysis.api.platform.statistics.KaStatisticsService
 import org.jetbrains.kotlin.analysis.low.level.api.fir.statistics.LLStatisticsService
+import org.slf4j.LoggerFactory
 
 internal class KaFirStatisticsService(private val project: Project) : KaStatisticsService {
+	private val log = LoggerFactory.getLogger(KaFirStatisticsService::class.java)
     private val statisticsService: LLStatisticsService?
         get() = LLStatisticsService.getInstance(project)
 
     override fun start() {
+		log.debug(">>> Entering start()")
         statisticsService?.start()
+		log.debug("<<< Exiting start()")
     }
 }

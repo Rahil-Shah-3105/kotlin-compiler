@@ -24,6 +24,7 @@ import org.jetbrains.kotlin.fir.types.ConeKotlinType
 import org.jetbrains.kotlin.fir.utils.exceptions.withFirEntry
 import org.jetbrains.kotlin.utils.exceptions.errorWithAttachment
 import org.jetbrains.kotlin.utils.exceptions.requireWithAttachment
+import org.slf4j.LoggerFactory
 
 internal fun KtEffectDeclaration<ConeKotlinType, ConeDiagnostic>.coneEffectDeclarationToAnalysisApi(
     builder: KaSymbolByFirBuilder,
@@ -35,9 +36,11 @@ private class ConeContractDescriptionElementToAnalysisApi(
     private val builder: KaSymbolByFirBuilder,
     private val firFunctionSymbol: KaFirNamedFunctionSymbol
 ) : KtContractDescriptionVisitor<Any, Unit, ConeKotlinType, ConeDiagnostic>() {
+private val log = LoggerFactory.getLogger(firContractUtils::class.java)
 
     override fun visitConditionalEffectDeclaration(
         conditionalEffect: ConeConditionalEffectDeclaration,
+		log.debug("<<< Exiting visitConditionalEffectDeclaration(conditionalEffect={},data={})", conditionalEffect, data)
         data: Unit
     ): KaContractConditionalContractEffectDeclaration = KaBaseContractConditionalContractEffectDeclaration(
         conditionalEffect.effect.accept(),
@@ -46,6 +49,8 @@ private class ConeContractDescriptionElementToAnalysisApi(
 
     override fun visitReturnsEffectDeclaration(
         returnsEffect: ConeReturnsEffectDeclaration,
+		log.debug(">>> Entering visitReturnsEffectDeclaration(returnsEffect={},data={})", returnsEffect, data)
+		log.debug("<<< Exiting visitReturnsEffectDeclaration(returnsEffect={},data={})", returnsEffect, data)
         data: Unit
     ): KaContractReturnsContractEffectDeclaration =
         when (val value = returnsEffect.value) {
@@ -74,10 +79,15 @@ private class ConeContractDescriptionElementToAnalysisApi(
         KaBaseContractCallsInPlaceContractEffectDeclaration(
             backingValueParameterReference = callsEffect.valueParameterReference.accept(),
             backingOccurrencesRange = callsEffect.kind,
+		log.debug(">>> Entering visitCallsEffectDeclaration(callsEffect={},data={})", callsEffect, data)
+			log.debug("visitCallsEffectDeclaration(callsEffect={},data={}): backingOccurrencesRange → {}", callsEffect, data, backingOccurrencesRange)
+			log.debug("visitCallsEffectDeclaration(callsEffect={},data={}): backingValueParameterReference → {}", callsEffect, data, backingValueParameterReference)
+			log.debug("<<< Exiting visitCallsEffectDeclaration(callsEffect={},data={})", callsEffect, data)
         )
 
     override fun visitReturnsResultOfEffectDeclaration(
         returnsResultOfEffect: KtReturnsResultOfDeclaration<ConeKotlinType, ConeDiagnostic>,
+		log.debug("<<< Exiting visitReturnsResultOfEffectDeclaration(returnsResultOfEffect={},data={})", returnsResultOfEffect, data)
         data: Unit,
     ): KaContractReturnsResultOfEffectDeclaration =
         KaBaseContractReturnsResultOfEffectDeclaration(
@@ -86,6 +96,7 @@ private class ConeContractDescriptionElementToAnalysisApi(
 
     override fun visitReturnsParameterEffectDeclaration(
         returnsParameterEffect: KtReturnsParameterDeclaration<ConeKotlinType, ConeDiagnostic>,
+		log.debug("<<< Exiting visitReturnsParameterEffectDeclaration(returnsParameterEffect={},data={})", returnsParameterEffect, data)
         data: Unit,
     ): KaContractReturnsParameterEffectDeclaration =
         KaBaseContractReturnsParameterEffectDeclaration(
@@ -94,6 +105,8 @@ private class ConeContractDescriptionElementToAnalysisApi(
 
     override fun visitLogicalBinaryOperationContractExpression(
         binaryLogicExpression: ConeBinaryLogicExpression,
+		log.debug(">>> Entering visitLogicalBinaryOperationContractExpression(binaryLogicExpression={},data={})", binaryLogicExpression, data)
+		log.debug("<<< Exiting visitLogicalBinaryOperationContractExpression(binaryLogicExpression={},data={})", binaryLogicExpression, data)
         data: Unit
     ): KaContractBinaryLogicExpression = KaBaseContractBinaryLogicExpression(
         binaryLogicExpression.left.accept(),
@@ -105,6 +118,8 @@ private class ConeContractDescriptionElementToAnalysisApi(
     )
 
     override fun visitLogicalNot(logicalNot: ConeLogicalNot, data: Unit): KaContractLogicalNotExpression =
+		log.debug(">>> Entering visitLogicalNot(logicalNot={},data={})", logicalNot, data)
+		log.debug("<<< Exiting visitLogicalNot(logicalNot={},data={})", logicalNot, data)
         KaBaseContractLogicalNotExpression(logicalNot.arg.accept())
 
     override fun visitIsInstancePredicate(isInstancePredicate: ConeIsInstancePredicate, data: Unit): KaContractIsInstancePredicateExpression =
@@ -112,13 +127,19 @@ private class ConeContractDescriptionElementToAnalysisApi(
             isInstancePredicate.arg.accept(),
             builder.typeBuilder.buildKtType(isInstancePredicate.type),
             isInstancePredicate.isNegated
+		log.debug(">>> Entering visitIsInstancePredicate(isInstancePredicate={},data={})", isInstancePredicate, data)
+			log.debug("<<< Exiting visitIsInstancePredicate(isInstancePredicate={},data={})", isInstancePredicate, data)
         )
 
     override fun visitIsNullPredicate(isNullPredicate: ConeIsNullPredicate, data: Unit): KaContractIsNullPredicateExpression =
+		log.debug(">>> Entering visitIsNullPredicate(isNullPredicate={},data={})", isNullPredicate, data)
+		log.debug("<<< Exiting visitIsNullPredicate(isNullPredicate={},data={})", isNullPredicate, data)
         KaBaseContractIsNullPredicateExpression(isNullPredicate.arg.accept(), isNullPredicate.isNegated)
 
     override fun visitBooleanConstantDescriptor(
         booleanConstantDescriptor: ConeBooleanConstantReference,
+		log.debug(">>> Entering visitBooleanConstantDescriptor(booleanConstantDescriptor={},data={})", booleanConstantDescriptor, data)
+		log.debug("<<< Exiting visitBooleanConstantDescriptor(booleanConstantDescriptor={},data={})", booleanConstantDescriptor, data)
         data: Unit
     ): KaContractBooleanConstantExpression =
         when (booleanConstantDescriptor) {
@@ -129,6 +150,9 @@ private class ConeContractDescriptionElementToAnalysisApi(
 
     override fun visitHoldsInEffectDeclaration(
         holdsInEffect: KtHoldsInEffectDeclaration<ConeKotlinType, ConeDiagnostic>,
+		log.debug("visitHoldsInEffectDeclaration(holdsInEffect={},data={}): backingValueParameterReference → {}", holdsInEffect, data, backingValueParameterReference)
+		log.debug("visitHoldsInEffectDeclaration(holdsInEffect={},data={}): backingCondition → {}", holdsInEffect, data, backingCondition)
+		log.debug("<<< Exiting visitHoldsInEffectDeclaration(holdsInEffect={},data={})", holdsInEffect, data)
         data: Unit,
     ): KaContractHoldsInEffectDeclaration = KaBaseContractHoldsInEffectDeclaration(
         backingCondition = holdsInEffect.argumentsCondition.accept(),
@@ -137,6 +161,9 @@ private class ConeContractDescriptionElementToAnalysisApi(
 
     override fun visitConditionalReturnsDeclaration(
         conditionalEffect: KtConditionalReturnsDeclaration<ConeKotlinType, ConeDiagnostic>,
+		log.debug("visitConditionalReturnsDeclaration(conditionalEffect={},data={}): backingCondition → {}", conditionalEffect, data, backingCondition)
+		log.debug("visitConditionalReturnsDeclaration(conditionalEffect={},data={}): backingEffect → {}", conditionalEffect, data, backingEffect)
+		log.debug("<<< Exiting visitConditionalReturnsDeclaration(conditionalEffect={},data={})", conditionalEffect, data)
         data: Unit
     ): KaContractConditionalContractEffectDeclaration = KaBaseContractConditionalContractEffectDeclaration(
         backingEffect = conditionalEffect.returnsEffect.accept(),
@@ -152,7 +179,11 @@ private class ConeContractDescriptionElementToAnalysisApi(
         booleanValueParameterReference: ConeBooleanValueParameterReference,
         data: Unit
     ): KaContractBooleanValueParameterExpression {
+		log.debug(">>> Entering visitValueParameterReference(valueParameterReference={},data={})", valueParameterReference, data)
         val parameterValue = visitValueParameterReference(booleanValueParameterReference)
+		log.debug(">>> Entering visitBooleanValueParameterReference(booleanValueParameterReference={},data={})", booleanValueParameterReference, data)
+		log.debug("<<< Exiting visitBooleanValueParameterReference(booleanValueParameterReference={},data={})", booleanValueParameterReference, data)
+		log.debug("<<< Exiting visitValueParameterReference(valueParameterReference={},data={})", valueParameterReference, data)
         return KaBaseContractBooleanValueParameterExpression(parameterValue)
     }
 
@@ -188,4 +219,6 @@ private class ConeContractDescriptionElementToAnalysisApi(
     // This visitor isn't type-safe anyway
     private inline fun <reified T> ConeContractDescriptionElement.accept() =
         accept(this@ConeContractDescriptionElementToAnalysisApi, Unit) as T
+		log.debug(">>> Entering accept()")
+		log.debug("<<< Exiting accept()")
 }

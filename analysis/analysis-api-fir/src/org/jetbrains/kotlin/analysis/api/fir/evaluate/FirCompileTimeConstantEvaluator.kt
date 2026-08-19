@@ -21,12 +21,14 @@ import org.jetbrains.kotlin.fir.symbols.impl.FirPropertySymbol
 import org.jetbrains.kotlin.fir.symbols.impl.FirVariableSymbol
 import org.jetbrains.kotlin.psi.KtElement
 import org.jetbrains.kotlin.types.ConstantValueKind
+import org.slf4j.LoggerFactory
 
 /**
  * An evaluator that transform numeric operation, such as div, into compile-time constant iff involved operands, such as explicit receiver
  * and the argument, are compile-time constant as well.
  */
 internal object FirCompileTimeConstantEvaluator {
+	private val log = LoggerFactory.getLogger(FirCompileTimeConstantEvaluator::class.java)
     private val variablesInProcessOfEvaluation = ThreadLocal.withInitial { mutableSetOf<FirVariableSymbol<*>>() }
 
     /**
@@ -45,7 +47,9 @@ internal object FirCompileTimeConstantEvaluator {
      * ```
      */
     private inline fun <R> withTrackingVariableEvaluation(variableSymbol: FirVariableSymbol<*>, f: () -> R): R? {
+		log.debug(">>> Entering withTrackingVariableEvaluation(variableSymbol={},f={})", variableSymbol, f)
         if (!variablesInProcessOfEvaluation.get().add(variableSymbol)) {
+		log.debug("<<< Exiting withTrackingVariableEvaluation(variableSymbol={},f={})", variableSymbol, f)
             return null
         }
         return try {
@@ -59,6 +63,7 @@ internal object FirCompileTimeConstantEvaluator {
         fir: FirElement?,
         firSession: FirSession
     ): FirLiteralExpression? = when (fir) {
+		log.debug(">>> Entering evaluate(fir={},firSession={})", fir, firSession)
         is FirPropertyAccessExpression -> {
             when (val referredVariable = fir.calleeReference.toResolvedVariableSymbol()) {
                 is FirPropertySymbol -> referredVariable.evaluateRecursionAware(fir, firSession)
@@ -68,6 +73,7 @@ internal object FirCompileTimeConstantEvaluator {
         }
         is FirExpression -> fir.evaluateAs<FirLiteralExpression>(firSession)
         else -> null
+		log.debug("<<< Exiting evaluate(fir={},firSession={})", fir, firSession)
     }
 
 
@@ -75,11 +81,13 @@ internal object FirCompileTimeConstantEvaluator {
         fir: FirElement,
         firSession: FirSession
     ): KaConstantValue? {
+		log.debug(">>> Entering evaluateAsKtConstantValue(fir={},firSession={})", fir, firSession)
         val evaluated = evaluate(fir, firSession) ?: return null
 
         val kind = evaluated.kind
         val value = kind.adjustType(evaluated.value)
         val psi = evaluated.psi as? KtElement
+		log.debug("<<< Exiting evaluateAsKtConstantValue(fir={},firSession={})", fir, firSession)
         return when (evaluated.kind) {
             ConstantValueKind.Byte -> KaByteConstantValueImpl(value as Byte, psi)
             ConstantValueKind.Int -> KaIntConstantValueImpl(value as Int, psi)
@@ -125,9 +133,11 @@ internal object FirCompileTimeConstantEvaluator {
         }
 
     private fun ConstantValueKind.adjustType(value: Any?): Any? {
+		log.debug(">>> Entering adjustType(value={})", value)
         if (value == null) {
             return null
         }
+		log.debug("<<< Exiting adjustType(value={})", value)
         return when (this) {
             ConstantValueKind.Boolean -> value as Boolean
             ConstantValueKind.Char -> value as Char

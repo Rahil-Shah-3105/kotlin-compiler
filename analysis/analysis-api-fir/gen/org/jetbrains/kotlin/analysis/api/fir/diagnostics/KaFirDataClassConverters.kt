@@ -68,6 +68,7 @@ import org.jetbrains.kotlin.psi.KtVariableDeclaration
 import org.jetbrains.kotlin.psi.KtWhenCondition
 import org.jetbrains.kotlin.psi.KtWhenEntry
 import org.jetbrains.kotlin.psi.KtWhenExpression
+import org.slf4j.LoggerFactory
 
 /*
  * This file was generated automatically
@@ -75,6 +76,7 @@ import org.jetbrains.kotlin.psi.KtWhenExpression
  */
 
 internal val KT_DIAGNOSTIC_CONVERTER: KaDiagnosticConverter = KaDiagnosticConverterBuilder.buildConverter {
+	private val log = LoggerFactory.getLogger(KaFirDataClassConverters::class.java)
     addConversions0()
     addConversions1()
     addConversions2()
@@ -277,6 +279,7 @@ internal val KT_DIAGNOSTIC_CONVERTER: KaDiagnosticConverter = KaDiagnosticConver
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions0() {
+	log.debug(">>> Entering addConversions0()")
     add(FirErrors.TOO_MANY_CHARACTERS_IN_CHARACTER_LITERAL) { firDiagnostic ->
         TooManyCharactersInCharacterLiteralImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -342,9 +345,11 @@ private fun KaDiagnosticConverterBuilder.addConversions0() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions0()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions1() {
+	log.debug(">>> Entering addConversions1()")
     add(FirErrors.ENUM_CLASS_CONSTRUCTOR_CALL) { firDiagnostic ->
         EnumClassConstructorCallImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -385,9 +390,11 @@ private fun KaDiagnosticConverterBuilder.addConversions1() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions1()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions2() {
+	log.debug(">>> Entering addConversions2()")
     add(FirErrors.WRONG_LONG_SUFFIX) { firDiagnostic ->
         WrongLongSuffixImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -420,9 +427,11 @@ private fun KaDiagnosticConverterBuilder.addConversions2() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions2()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions3() {
+	log.debug(">>> Entering addConversions3()")
     add(FirErrors.DSL_MARKER_PROPAGATES_TO_MANY) { firDiagnostic ->
         DslMarkerPropagatesToManyImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -462,9 +471,11 @@ private fun KaDiagnosticConverterBuilder.addConversions3() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions3()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions4() {
+	log.debug(">>> Entering addConversions4()")
     add(FirErrors.LATEINIT_INTRINSIC_CALL_ON_NON_ACCESSIBLE_PROPERTY) { firDiagnostic ->
         LateinitIntrinsicCallOnNonAccessiblePropertyImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -488,9 +499,11 @@ private fun KaDiagnosticConverterBuilder.addConversions4() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions4()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions5() {
+	log.debug(">>> Entering addConversions5()")
     add(FirErrors.INNER_ON_TOP_LEVEL_SCRIPT_CLASS.warningFactory) { firDiagnostic ->
         InnerOnTopLevelScriptClassWarningImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -532,9 +545,11 @@ private fun KaDiagnosticConverterBuilder.addConversions5() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions5()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions6() {
+	log.debug(">>> Entering addConversions6()")
     add(FirJsErrors.JS_MODULE_PROHIBITED_ON_NON_NATIVE) { firDiagnostic ->
         JsModuleProhibitedOnNonNativeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -576,9 +591,11 @@ private fun KaDiagnosticConverterBuilder.addConversions6() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions6()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions7() {
+	log.debug(">>> Entering addConversions7()")
     add(FirErrors.EXPLICIT_DELEGATION_CALL_REQUIRED) { firDiagnostic ->
         ExplicitDelegationCallRequiredImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -626,9 +643,11 @@ private fun KaDiagnosticConverterBuilder.addConversions7() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions7()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions8() {
+	log.debug(">>> Entering addConversions8()")
     add(FirErrors.OTHER_ERROR) { firDiagnostic ->
         OtherErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -685,9 +704,11 @@ private fun KaDiagnosticConverterBuilder.addConversions8() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions8()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions9() {
+	log.debug(">>> Entering addConversions9()")
     add(FirErrors.OPT_IN_MARKER_ON_OVERRIDE_WARNING) { firDiagnostic ->
         OptInMarkerOnOverrideWarningImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -717,9 +738,11 @@ private fun KaDiagnosticConverterBuilder.addConversions9() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions9()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions10() {
+	log.debug(">>> Entering addConversions10()")
     add(FirErrors.MISSING_DEPENDENCY_CLASS_IN_LAMBDA_RECEIVER) { firDiagnostic ->
         MissingDependencyClassInLambdaReceiverImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -747,9 +770,11 @@ private fun KaDiagnosticConverterBuilder.addConversions10() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions10()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions11() {
+	log.debug(">>> Entering addConversions11()")
     add(FirErrors.CONFLICTING_PROJECTION_IN_CALLABLE_REFERENCE_WARNING) { firDiagnostic ->
         ConflictingProjectionInCallableReferenceWarningImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -783,9 +808,11 @@ private fun KaDiagnosticConverterBuilder.addConversions11() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions11()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions12() {
+	log.debug(">>> Entering addConversions12()")
     add(FirErrors.REDUNDANT_ANNOTATION) { firDiagnostic ->
         RedundantAnnotationImpl(
             firDiagnostic.a,
@@ -817,9 +844,11 @@ private fun KaDiagnosticConverterBuilder.addConversions12() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions12()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions13() {
+	log.debug(">>> Entering addConversions13()")
     add(FirErrors.BREAK_OR_CONTINUE_JUMPS_ACROSS_FUNCTION_BOUNDARY) { firDiagnostic ->
         BreakOrContinueJumpsAcrossFunctionBoundaryImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -854,9 +883,11 @@ private fun KaDiagnosticConverterBuilder.addConversions13() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions13()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions14() {
+	log.debug(">>> Entering addConversions14()")
     add(FirErrors.ACTUAL_TYPE_ALIAS_TO_NOTHING) { firDiagnostic ->
         ActualTypeAliasToNothingImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -877,9 +908,11 @@ private fun KaDiagnosticConverterBuilder.addConversions14() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions14()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions15() {
+	log.debug(">>> Entering addConversions15()")
     add(FirErrors.DATA_CLASS_INVISIBLE_COPY_USAGE.warningFactory) { firDiagnostic ->
         DataClassInvisibleCopyUsageWarningImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -937,9 +970,11 @@ private fun KaDiagnosticConverterBuilder.addConversions15() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions15()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions16() {
+	log.debug(">>> Entering addConversions16()")
     add(FirErrors.DUPLICATE_PARAMETER_NAME_IN_FUNCTION_TYPE) { firDiagnostic ->
         DuplicateParameterNameInFunctionTypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -981,9 +1016,11 @@ private fun KaDiagnosticConverterBuilder.addConversions16() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions16()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions17() {
+	log.debug(">>> Entering addConversions17()")
     add(FirErrors.NO_CONSTRUCTOR) { firDiagnostic ->
         NoConstructorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1031,9 +1068,11 @@ private fun KaDiagnosticConverterBuilder.addConversions17() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions17()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions18() {
+	log.debug(">>> Entering addConversions18()")
     add(FirErrors.NO_GET_METHOD) { firDiagnostic ->
         NoGetMethodImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1047,9 +1086,11 @@ private fun KaDiagnosticConverterBuilder.addConversions18() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions18()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions19() {
+	log.debug(">>> Entering addConversions19()")
     add(FirErrors.REPEATED_ANNOTATION_WARNING) { firDiagnostic ->
         RepeatedAnnotationWarningImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1081,9 +1122,11 @@ private fun KaDiagnosticConverterBuilder.addConversions19() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions19()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions20() {
+	log.debug(">>> Entering addConversions20()")
     add(FirJvmErrors.JAVA_CLASS_INHERITS_KT_PRIVATE_CLASS) { firDiagnostic ->
         JavaClassInheritsKtPrivateClassImpl(
             firDiagnostic.a,
@@ -1138,9 +1181,11 @@ private fun KaDiagnosticConverterBuilder.addConversions20() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions20()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions21() {
+	log.debug(">>> Entering addConversions21()")
     add(FirErrors.VAL_OR_VAR_ON_LOOP_PARAMETER) { firDiagnostic ->
         ValOrVarOnLoopParameterImpl(
             firDiagnostic.a,
@@ -1173,9 +1218,11 @@ private fun KaDiagnosticConverterBuilder.addConversions21() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions21()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions22() {
+	log.debug(">>> Entering addConversions22()")
     add(FirErrors.MISSING_DEPENDENCY_IN_INFERRED_TYPE_ANNOTATION.warningFactory) { firDiagnostic ->
         MissingDependencyInInferredTypeAnnotationWarningImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -1254,9 +1301,11 @@ private fun KaDiagnosticConverterBuilder.addConversions22() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions22()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions23() {
+	log.debug(">>> Entering addConversions23()")
     add(FirErrors.VALUE_CLASS_CANNOT_BE_RECURSIVE_VIA_TYPE_PARAMETERS.warningFactory) { firDiagnostic ->
         ValueClassCannotBeRecursiveViaTypeParametersWarningImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1285,9 +1334,11 @@ private fun KaDiagnosticConverterBuilder.addConversions23() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions23()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions24() {
+	log.debug(">>> Entering addConversions24()")
     add(FirErrors.VAL_OR_VAR_ON_CATCH_PARAMETER) { firDiagnostic ->
         ValOrVarOnCatchParameterImpl(
             firDiagnostic.a,
@@ -1339,9 +1390,11 @@ private fun KaDiagnosticConverterBuilder.addConversions24() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions24()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions25() {
+	log.debug(">>> Entering addConversions25()")
     add(FirErrors.AMBIGUOUS_CALL_WITH_IMPLICIT_CONTEXT_RECEIVER) { firDiagnostic ->
         AmbiguousCallWithImplicitContextReceiverImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1380,9 +1433,11 @@ private fun KaDiagnosticConverterBuilder.addConversions25() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions25()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions27() {
+	log.debug(">>> Entering addConversions27()")
     add(FirErrors.PLACEHOLDER_PROJECTION_IN_QUALIFIER) { firDiagnostic ->
         PlaceholderProjectionInQualifierImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1451,9 +1506,11 @@ private fun KaDiagnosticConverterBuilder.addConversions27() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions27()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions28() {
+	log.debug(">>> Entering addConversions28()")
     add(FirErrors.KOTLIN_PACKAGE_USAGE) { firDiagnostic ->
         KotlinPackageUsageImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1495,9 +1552,11 @@ private fun KaDiagnosticConverterBuilder.addConversions28() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions28()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions29() {
+	log.debug(">>> Entering addConversions29()")
     add(FirErrors.ASSIGNMENT_IN_EXPRESSION_CONTEXT) { firDiagnostic ->
         AssignmentInExpressionContextImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1514,9 +1573,11 @@ private fun KaDiagnosticConverterBuilder.addConversions29() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions29()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions30() {
+	log.debug(">>> Entering addConversions30()")
     add(FirErrors.EXPANSIVE_INHERITANCE_IN_JAVA) { firDiagnostic ->
         ExpansiveInheritanceInJavaImpl(
             firDiagnostic.a.map { firBasedSymbol ->
@@ -1544,9 +1605,11 @@ private fun KaDiagnosticConverterBuilder.addConversions30() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions30()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions31() {
+	log.debug(">>> Entering addConversions31()")
     add(FirErrors.NEW_INFERENCE_ERROR) { firDiagnostic ->
         NewInferenceErrorImpl(
             firDiagnostic.a,
@@ -1574,9 +1637,11 @@ private fun KaDiagnosticConverterBuilder.addConversions31() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions31()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions32() {
+	log.debug(">>> Entering addConversions32()")
     add(FirErrors.ERROR_FROM_JAVA_RESOLUTION) { firDiagnostic ->
         ErrorFromJavaResolutionImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1636,9 +1701,11 @@ private fun KaDiagnosticConverterBuilder.addConversions32() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions32()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions33() {
+	log.debug(">>> Entering addConversions33()")
     add(FirErrors.DATA_CLASS_NOT_PROPERTY_PARAMETER) { firDiagnostic ->
         DataClassNotPropertyParameterImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1685,9 +1752,11 @@ private fun KaDiagnosticConverterBuilder.addConversions33() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions33()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions34() {
+	log.debug(">>> Entering addConversions34()")
     add(FirErrors.RETURN_TYPE_MISMATCH_OF_OPERATOR_OF) { firDiagnostic ->
         ReturnTypeMismatchOfOperatorOfImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -1729,9 +1798,11 @@ private fun KaDiagnosticConverterBuilder.addConversions34() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions34()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions35() {
+	log.debug(">>> Entering addConversions35()")
     add(FirErrors.INCONSISTENT_RETURN_TYPES_IN_OF_OVERLOADS) { firDiagnostic ->
         InconsistentReturnTypesInOfOverloadsImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -1780,9 +1851,11 @@ private fun KaDiagnosticConverterBuilder.addConversions35() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions35()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions36() {
+	log.debug(">>> Entering addConversions36()")
     add(FirErrors.VAL_OR_VAR_ON_FUN_PARAMETER) { firDiagnostic ->
         ValOrVarOnFunParameterImpl(
             firDiagnostic.a,
@@ -1814,9 +1887,11 @@ private fun KaDiagnosticConverterBuilder.addConversions36() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions36()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions37() {
+	log.debug(">>> Entering addConversions37()")
     add(FirErrors.ILLEGAL_CONST_EXPRESSION) { firDiagnostic ->
         IllegalConstExpressionImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1880,9 +1955,11 @@ private fun KaDiagnosticConverterBuilder.addConversions37() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions37()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions38() {
+	log.debug(">>> Entering addConversions38()")
     add(FirErrors.NOT_A_CLASS) { firDiagnostic ->
         NotAClassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -1929,9 +2006,11 @@ private fun KaDiagnosticConverterBuilder.addConversions38() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions38()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions39() {
+	log.debug(">>> Entering addConversions39()")
     add(FirErrors.MISSING_DEPENDENCY_CLASS) { firDiagnostic ->
         MissingDependencyClassImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -1979,9 +2058,11 @@ private fun KaDiagnosticConverterBuilder.addConversions39() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions39()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions40() {
+	log.debug(">>> Entering addConversions40()")
     add(FirErrors.NESTED_CLASS_NOT_ALLOWED_IN_LOCAL.errorFactory) { firDiagnostic ->
         NestedClassNotAllowedInLocalErrorImpl(
             firDiagnostic.a,
@@ -2009,9 +2090,11 @@ private fun KaDiagnosticConverterBuilder.addConversions40() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions40()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions41() {
+	log.debug(">>> Entering addConversions41()")
     add(FirErrors.SEALED_SUPERTYPE) { firDiagnostic ->
         SealedSupertypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2074,9 +2157,11 @@ private fun KaDiagnosticConverterBuilder.addConversions41() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions41()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions42() {
+	log.debug(">>> Entering addConversions42()")
     add(FirErrors.ANNOTATION_ARGUMENT_KCLASS_LITERAL_OF_TYPE_PARAMETER_ERROR) { firDiagnostic ->
         AnnotationArgumentKclassLiteralOfTypeParameterErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2102,9 +2187,11 @@ private fun KaDiagnosticConverterBuilder.addConversions42() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions42()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions43() {
+	log.debug(">>> Entering addConversions43()")
     add(FirJsErrors.NATIVE_INDEXER_WRONG_PARAMETER_COUNT) { firDiagnostic ->
         NativeIndexerWrongParameterCountImpl(
             firDiagnostic.a,
@@ -2131,9 +2218,11 @@ private fun KaDiagnosticConverterBuilder.addConversions43() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions43()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions44() {
+	log.debug(">>> Entering addConversions44()")
     add(FirErrors.VAR_TYPE_MISMATCH_ON_INHERITANCE) { firDiagnostic ->
         VarTypeMismatchOnInheritanceImpl(
             firSymbolBuilder.callableBuilder.buildCallableSymbol(firDiagnostic.a),
@@ -2169,9 +2258,11 @@ private fun KaDiagnosticConverterBuilder.addConversions44() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions44()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions45() {
+	log.debug(">>> Entering addConversions45()")
     add(FirErrors.GETTER_VISIBILITY_DIFFERS_FROM_PROPERTY_VISIBILITY) { firDiagnostic ->
         GetterVisibilityDiffersFromPropertyVisibilityImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2190,9 +2281,11 @@ private fun KaDiagnosticConverterBuilder.addConversions45() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions45()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions46() {
+	log.debug(">>> Entering addConversions46()")
     add(FirErrors.NESTED_CLASS_NOT_ALLOWED) { firDiagnostic ->
         NestedClassNotAllowedImpl(
             firDiagnostic.a,
@@ -2226,9 +2319,11 @@ private fun KaDiagnosticConverterBuilder.addConversions46() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions46()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions47() {
+	log.debug(">>> Entering addConversions47()")
     add(FirErrors.REPEATED_ANNOTATION) { firDiagnostic ->
         RepeatedAnnotationImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2264,9 +2359,11 @@ private fun KaDiagnosticConverterBuilder.addConversions47() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions47()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions48() {
+	log.debug(">>> Entering addConversions48()")
     add(FirErrors.API_NOT_AVAILABLE) { firDiagnostic ->
         ApiNotAvailableImpl(
             firDiagnostic.a,
@@ -2301,9 +2398,11 @@ private fun KaDiagnosticConverterBuilder.addConversions48() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions48()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions49() {
+	log.debug(">>> Entering addConversions49()")
     add(FirErrors.INACCESSIBLE_OUTER_CLASS_RECEIVER) { firDiagnostic ->
         InaccessibleOuterClassReceiverImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -2360,9 +2459,11 @@ private fun KaDiagnosticConverterBuilder.addConversions49() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions49()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions50() {
+	log.debug(">>> Entering addConversions50()")
     add(FirErrors.OPERATOR_MODIFIER_REQUIRED) { firDiagnostic ->
         OperatorModifierRequiredImpl(
             firSymbolBuilder.functionBuilder.buildNamedFunctionSymbol(firDiagnostic.a),
@@ -2370,9 +2471,11 @@ private fun KaDiagnosticConverterBuilder.addConversions50() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions50()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions51() {
+	log.debug(">>> Entering addConversions51()")
     add(FirErrors.NULLABLE_TYPE_OF_ANNOTATION_MEMBER) { firDiagnostic ->
         NullableTypeOfAnnotationMemberImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2405,9 +2508,11 @@ private fun KaDiagnosticConverterBuilder.addConversions51() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions51()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions52() {
+	log.debug(">>> Entering addConversions52()")
     add(FirErrors.DEPRECATION) { firDiagnostic ->
         DeprecationImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -2431,9 +2536,11 @@ private fun KaDiagnosticConverterBuilder.addConversions52() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions52()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions53() {
+	log.debug(">>> Entering addConversions53()")
     add(FirErrors.VALUE_CLASS_NOT_TOP_LEVEL) { firDiagnostic ->
         ValueClassNotTopLevelImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2468,9 +2575,11 @@ private fun KaDiagnosticConverterBuilder.addConversions53() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions53()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions54() {
+	log.debug(">>> Entering addConversions54()")
     add(FirErrors.CLASS_IN_SUPERTYPE_FOR_ENUM) { firDiagnostic ->
         ClassInSupertypeForEnumImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2505,9 +2614,11 @@ private fun KaDiagnosticConverterBuilder.addConversions54() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions54()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions55() {
+	log.debug(">>> Entering addConversions55()")
     add(FirErrors.SUPER_NOT_AVAILABLE) { firDiagnostic ->
         SuperNotAvailableImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2569,9 +2680,11 @@ private fun KaDiagnosticConverterBuilder.addConversions55() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions55()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions56() {
+	log.debug(">>> Entering addConversions56()")
     add(FirErrors.INCOMPATIBLE_TYPES) { firDiagnostic ->
         IncompatibleTypesImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -2610,9 +2723,11 @@ private fun KaDiagnosticConverterBuilder.addConversions56() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions56()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions57() {
+	log.debug(">>> Entering addConversions57()")
     add(FirErrors.VERSION_REQUIREMENT_DEPRECATION) { firDiagnostic ->
         VersionRequirementDeprecationImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -2639,9 +2754,11 @@ private fun KaDiagnosticConverterBuilder.addConversions57() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions57()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions58() {
+	log.debug(">>> Entering addConversions58()")
     add(FirErrors.SUPERTYPE_NOT_INITIALIZED) { firDiagnostic ->
         SupertypeNotInitializedImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2686,9 +2803,11 @@ private fun KaDiagnosticConverterBuilder.addConversions58() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions58()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions59() {
+	log.debug(">>> Entering addConversions59()")
     add(FirErrors.FLOAT_LITERAL_OUT_OF_RANGE) { firDiagnostic ->
         FloatLiteralOutOfRangeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2743,9 +2862,11 @@ private fun KaDiagnosticConverterBuilder.addConversions59() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions59()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions60() {
+	log.debug(">>> Entering addConversions60()")
     add(FirErrors.SEALED_INHERITOR_IN_DIFFERENT_PACKAGE) { firDiagnostic ->
         SealedInheritorInDifferentPackageImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2779,9 +2900,11 @@ private fun KaDiagnosticConverterBuilder.addConversions60() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions60()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions61() {
+	log.debug(">>> Entering addConversions61()")
     add(FirErrors.DEPRECATED_SINCE_KOTLIN_WITH_DEPRECATED_LEVEL) { firDiagnostic ->
         DeprecatedSinceKotlinWithDeprecatedLevelImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2814,9 +2937,11 @@ private fun KaDiagnosticConverterBuilder.addConversions61() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions61()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions62() {
+	log.debug(">>> Entering addConversions62()")
     add(FirErrors.TRIM_MARGIN_BLANK_PREFIX) { firDiagnostic ->
         TrimMarginBlankPrefixImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2870,9 +2995,11 @@ private fun KaDiagnosticConverterBuilder.addConversions62() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions62()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions63() {
+	log.debug(">>> Entering addConversions63()")
     add(FirErrors.DEPRECATED_SINCE_KOTLIN_WITH_UNORDERED_VERSIONS) { firDiagnostic ->
         DeprecatedSinceKotlinWithUnorderedVersionsImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2920,9 +3047,11 @@ private fun KaDiagnosticConverterBuilder.addConversions63() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions63()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions64() {
+	log.debug(">>> Entering addConversions64()")
     add(FirErrors.EXTENDING_AN_ANNOTATION_CLASS.warningFactory) { firDiagnostic ->
         ExtendingAnAnnotationClassWarningImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -2948,9 +3077,11 @@ private fun KaDiagnosticConverterBuilder.addConversions64() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions64()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions65() {
+	log.debug(">>> Entering addConversions65()")
     add(FirErrors.UNSUPPORTED_SUSPEND_TEST) { firDiagnostic ->
         UnsupportedSuspendTestImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -2980,9 +3111,11 @@ private fun KaDiagnosticConverterBuilder.addConversions65() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions65()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions66() {
+	log.debug(">>> Entering addConversions66()")
     add(FirErrors.NOT_A_LOOP_LABEL) { firDiagnostic ->
         NotALoopLabelImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3029,9 +3162,11 @@ private fun KaDiagnosticConverterBuilder.addConversions66() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions66()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions67() {
+	log.debug(">>> Entering addConversions67()")
     add(FirErrors.INT_LITERAL_WITH_LEADING_ZEROS) { firDiagnostic ->
         IntLiteralWithLeadingZerosImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3077,9 +3212,11 @@ private fun KaDiagnosticConverterBuilder.addConversions67() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions67()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions68() {
+	log.debug(">>> Entering addConversions68()")
     add(FirErrors.NESTED_CLASS_ACCESSED_VIA_INSTANCE_REFERENCE) { firDiagnostic ->
         NestedClassAccessedViaInstanceReferenceImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -3112,9 +3249,11 @@ private fun KaDiagnosticConverterBuilder.addConversions68() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions68()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions69() {
+	log.debug(">>> Entering addConversions69()")
     add(FirErrors.ANNOTATION_ON_SUPERCLASS_ERROR) { firDiagnostic ->
         AnnotationOnSuperclassErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3144,9 +3283,11 @@ private fun KaDiagnosticConverterBuilder.addConversions69() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions69()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions70() {
+	log.debug(">>> Entering addConversions70()")
     add(FirErrors.SUBCLASS_OPT_IN_ARGUMENT_IS_NOT_MARKER) { firDiagnostic ->
         SubclassOptInArgumentIsNotMarkerImpl(
             firDiagnostic.a,
@@ -3205,9 +3346,11 @@ private fun KaDiagnosticConverterBuilder.addConversions70() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions70()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions71() {
+	log.debug(">>> Entering addConversions71()")
     add(FirErrors.ROOT_IDE_PACKAGE_DEPRECATED) { firDiagnostic ->
         RootIdePackageDeprecatedImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3280,9 +3423,11 @@ private fun KaDiagnosticConverterBuilder.addConversions71() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions71()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions72() {
+	log.debug(">>> Entering addConversions72()")
     add(FirErrors.ILLEGAL_UNDERSCORE) { firDiagnostic ->
         IllegalUnderscoreImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3360,9 +3505,11 @@ private fun KaDiagnosticConverterBuilder.addConversions72() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions72()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions73() {
+	log.debug(">>> Entering addConversions73()")
     add(FirErrors.AMBIGUOUS_SUPER) { firDiagnostic ->
         AmbiguousSuperImpl(
             firDiagnostic.a.map { coneKotlinType ->
@@ -3444,9 +3591,11 @@ private fun KaDiagnosticConverterBuilder.addConversions73() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions73()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions74() {
+	log.debug(">>> Entering addConversions74()")
     add(FirErrors.UNSUPPORTED_INHERITANCE_FROM_JAVA_MEMBER_REFERENCING_KOTLIN_FUNCTION) { firDiagnostic ->
         UnsupportedInheritanceFromJavaMemberReferencingKotlinFunctionImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -3480,9 +3629,11 @@ private fun KaDiagnosticConverterBuilder.addConversions74() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions74()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions75() {
+	log.debug(">>> Entering addConversions75()")
     add(FirErrors.SMARTCAST_IMPOSSIBLE) { firDiagnostic ->
         SmartcastImpossibleImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -3493,9 +3644,11 @@ private fun KaDiagnosticConverterBuilder.addConversions75() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions75()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions76() {
+	log.debug(">>> Entering addConversions76()")
     add(FirErrors.WRONG_ANNOTATION_TARGET_WITH_USE_SITE_TARGET) { firDiagnostic ->
         WrongAnnotationTargetWithUseSiteTargetImpl(
             firDiagnostic.a,
@@ -3525,9 +3678,11 @@ private fun KaDiagnosticConverterBuilder.addConversions76() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions76()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions77() {
+	log.debug(">>> Entering addConversions77()")
     add(FirErrors.DYNAMIC_UPPER_BOUND) { firDiagnostic ->
         DynamicUpperBoundImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3548,9 +3703,11 @@ private fun KaDiagnosticConverterBuilder.addConversions77() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions77()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions78() {
+	log.debug(">>> Entering addConversions78()")
     add(FirErrors.MISSING_DEPENDENCY_CLASS_IN_TYPEALIAS) { firDiagnostic ->
         MissingDependencyClassInTypealiasImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -3598,9 +3755,11 @@ private fun KaDiagnosticConverterBuilder.addConversions78() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions78()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions79() {
+	log.debug(">>> Entering addConversions79()")
     add(FirErrors.CONFLICTING_INHERITED_MEMBERS) { firDiagnostic ->
         ConflictingInheritedMembersImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -3618,9 +3777,11 @@ private fun KaDiagnosticConverterBuilder.addConversions79() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions79()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions80() {
+	log.debug(">>> Entering addConversions80()")
     add(FirErrors.OVERRIDE_DEPRECATION) { firDiagnostic ->
         OverrideDeprecationImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -3660,9 +3821,11 @@ private fun KaDiagnosticConverterBuilder.addConversions80() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions80()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions81() {
+	log.debug(">>> Entering addConversions81()")
     add(FirErrors.NOT_A_SUPERTYPE) { firDiagnostic ->
         NotASupertypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3684,9 +3847,11 @@ private fun KaDiagnosticConverterBuilder.addConversions81() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions81()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions82() {
+	log.debug(">>> Entering addConversions82()")
     add(FirErrors.SEALED_INHERITOR_IN_DIFFERENT_MODULE) { firDiagnostic ->
         SealedInheritorInDifferentModuleImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3725,9 +3890,11 @@ private fun KaDiagnosticConverterBuilder.addConversions82() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions82()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions83() {
+	log.debug(">>> Entering addConversions83()")
     add(FirErrors.SELF_CALL_IN_NESTED_OBJECT_CONSTRUCTOR_ERROR) { firDiagnostic ->
         SelfCallInNestedObjectConstructorErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3779,9 +3946,11 @@ private fun KaDiagnosticConverterBuilder.addConversions83() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions83()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions84() {
+	log.debug(">>> Entering addConversions84()")
     add(FirErrors.DELEGATION_IN_INTERFACE) { firDiagnostic ->
         DelegationInInterfaceImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3807,9 +3976,11 @@ private fun KaDiagnosticConverterBuilder.addConversions84() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions84()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions85() {
+	log.debug(">>> Entering addConversions85()")
     add(FirErrors.INTERFACE_AS_FUNCTION) { firDiagnostic ->
         InterfaceAsFunctionImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -3852,9 +4023,11 @@ private fun KaDiagnosticConverterBuilder.addConversions85() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions85()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions86() {
+	log.debug(">>> Entering addConversions86()")
     add(FirErrors.INVISIBLE_REFERENCE) { firDiagnostic ->
         InvisibleReferenceImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -3907,9 +4080,11 @@ private fun KaDiagnosticConverterBuilder.addConversions86() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions86()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions87() {
+	log.debug(">>> Entering addConversions87()")
     add(FirErrors.DELEGATED_PROPERTY_INSIDE_VALUE_CLASS) { firDiagnostic ->
         DelegatedPropertyInsideValueClassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -3944,9 +4119,11 @@ private fun KaDiagnosticConverterBuilder.addConversions87() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions87()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions88() {
+	log.debug(">>> Entering addConversions88()")
     add(FirErrors.ESCAPING_CAPTURED_VARIABLE) { firDiagnostic ->
         EscapingCapturedVariableImpl(
             firSymbolBuilder.variableBuilder.buildVariableSymbol(firDiagnostic.a),
@@ -3999,9 +4176,11 @@ private fun KaDiagnosticConverterBuilder.addConversions88() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions88()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions89() {
+	log.debug(">>> Entering addConversions89()")
     add(FirErrors.VAL_OR_VAR_ON_SECONDARY_CONSTRUCTOR_PARAMETER) { firDiagnostic ->
         ValOrVarOnSecondaryConstructorParameterImpl(
             firDiagnostic.a,
@@ -4068,9 +4247,11 @@ private fun KaDiagnosticConverterBuilder.addConversions89() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions89()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions90() {
+	log.debug(">>> Entering addConversions90()")
     add(FirErrors.INCONSISTENT_TYPE_PARAMETER_VALUES) { firDiagnostic ->
         InconsistentTypeParameterValuesImpl(
             firSymbolBuilder.classifierBuilder.buildTypeParameterSymbol(firDiagnostic.a),
@@ -4138,9 +4319,11 @@ private fun KaDiagnosticConverterBuilder.addConversions90() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions90()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions91() {
+	log.debug(">>> Entering addConversions91()")
     add(FirErrors.SINGLETON_IN_SUPERTYPE) { firDiagnostic ->
         SingletonInSupertypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4184,9 +4367,11 @@ private fun KaDiagnosticConverterBuilder.addConversions91() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions91()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions92() {
+	log.debug(">>> Entering addConversions92()")
     add(FirErrors.VARIABLE_EXPECTED) { firDiagnostic ->
         VariableExpectedImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4246,9 +4431,11 @@ private fun KaDiagnosticConverterBuilder.addConversions92() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions92()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions93() {
+	log.debug(">>> Entering addConversions93()")
     add(FirErrors.OPT_IN_CAN_ONLY_BE_USED_AS_ANNOTATION) { firDiagnostic ->
         OptInCanOnlyBeUsedAsAnnotationImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4273,9 +4460,11 @@ private fun KaDiagnosticConverterBuilder.addConversions93() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions93()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions94() {
+	log.debug(">>> Entering addConversions94()")
     add(FirErrors.NON_PRIVATE_CONSTRUCTOR_IN_ENUM) { firDiagnostic ->
         NonPrivateConstructorInEnumImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4323,9 +4512,11 @@ private fun KaDiagnosticConverterBuilder.addConversions94() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions94()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions95() {
+	log.debug(">>> Entering addConversions95()")
     add(FirErrors.SECONDARY_CONSTRUCTOR_WITH_BODY_INSIDE_VALUE_CLASS) { firDiagnostic ->
         SecondaryConstructorWithBodyInsideValueClassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4338,9 +4529,11 @@ private fun KaDiagnosticConverterBuilder.addConversions95() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions95()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions96() {
+	log.debug(">>> Entering addConversions96()")
     add(FirErrors.TYPE_MISMATCH) { firDiagnostic ->
         TypeMismatchImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -4372,9 +4565,11 @@ private fun KaDiagnosticConverterBuilder.addConversions96() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions96()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions97() {
+	log.debug(">>> Entering addConversions97()")
     add(FirErrors.INNER_ON_TOP_LEVEL_SCRIPT_CLASS.errorFactory) { firDiagnostic ->
         InnerOnTopLevelScriptClassErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4417,9 +4612,11 @@ private fun KaDiagnosticConverterBuilder.addConversions97() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions97()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions98() {
+	log.debug(">>> Entering addConversions98()")
     add(FirErrors.UNRESOLVED_IMPORT) { firDiagnostic ->
         UnresolvedImportImpl(
             firDiagnostic.a,
@@ -4463,9 +4660,11 @@ private fun KaDiagnosticConverterBuilder.addConversions98() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions98()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions99() {
+	log.debug(">>> Entering addConversions99()")
     add(FirErrors.INCORRECT_CHARACTER_LITERAL) { firDiagnostic ->
         IncorrectCharacterLiteralImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4519,9 +4718,11 @@ private fun KaDiagnosticConverterBuilder.addConversions99() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions99()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions100() {
+	log.debug(">>> Entering addConversions100()")
     add(FirErrors.INVISIBLE_SETTER) { firDiagnostic ->
         InvisibleSetterImpl(
             firSymbolBuilder.variableBuilder.buildVariableSymbol(firDiagnostic.a),
@@ -4556,9 +4757,11 @@ private fun KaDiagnosticConverterBuilder.addConversions100() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions100()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions101() {
+	log.debug(">>> Entering addConversions101()")
     add(FirErrors.AMBIGUOUS_COLLECTION_LITERAL) { firDiagnostic ->
         AmbiguousCollectionLiteralImpl(
             firDiagnostic.a.map { firRegularClassSymbol ->
@@ -4600,9 +4803,11 @@ private fun KaDiagnosticConverterBuilder.addConversions101() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions101()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions102() {
+	log.debug(">>> Entering addConversions102()")
     add(FirErrors.UNRESOLVED_REFERENCE) { firDiagnostic ->
         UnresolvedReferenceImpl(
             firDiagnostic.a,
@@ -4675,9 +4880,11 @@ private fun KaDiagnosticConverterBuilder.addConversions102() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions102()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions103() {
+	log.debug(">>> Entering addConversions103()")
     add(FirErrors.MANY_CLASSES_IN_SUPERTYPE_LIST) { firDiagnostic ->
         ManyClassesInSupertypeListImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4750,9 +4957,11 @@ private fun KaDiagnosticConverterBuilder.addConversions103() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions103()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions104() {
+	log.debug(">>> Entering addConversions104()")
     add(FirErrors.EXPRESSION_EXPECTED) { firDiagnostic ->
         ExpressionExpectedImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4784,9 +4993,11 @@ private fun KaDiagnosticConverterBuilder.addConversions104() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions104()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions105() {
+	log.debug(">>> Entering addConversions105()")
     add(FirErrors.WRONG_NUMBER_OF_TYPE_ARGUMENTS) { firDiagnostic ->
         WrongNumberOfTypeArgumentsImpl(
             firDiagnostic.a,
@@ -4821,9 +5032,11 @@ private fun KaDiagnosticConverterBuilder.addConversions105() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions105()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions106() {
+	log.debug(">>> Entering addConversions106()")
     add(FirErrors.MISSING_DEPENDENCY_IN_INFERRED_TYPE_ANNOTATION.errorFactory) { firDiagnostic ->
         MissingDependencyInInferredTypeAnnotationErrorImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -4878,9 +5091,11 @@ private fun KaDiagnosticConverterBuilder.addConversions106() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions106()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions107() {
+	log.debug(">>> Entering addConversions107()")
     add(FirErrors.ILLEGAL_SELECTOR) { firDiagnostic ->
         IllegalSelectorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4920,9 +5135,11 @@ private fun KaDiagnosticConverterBuilder.addConversions107() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions107()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions108() {
+	log.debug(">>> Entering addConversions108()")
     add(FirJvmErrors.INTERFACE_CANT_CALL_DEFAULT_METHOD_VIA_SUPER) { firDiagnostic ->
         InterfaceCantCallDefaultMethodViaSuperImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -4983,9 +5200,11 @@ private fun KaDiagnosticConverterBuilder.addConversions108() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions108()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions109() {
+	log.debug(">>> Entering addConversions109()")
     add(FirErrors.UNSUPPORTED) { firDiagnostic ->
         UnsupportedImpl(
             firDiagnostic.a,
@@ -5027,9 +5246,11 @@ private fun KaDiagnosticConverterBuilder.addConversions109() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions109()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions110() {
+	log.debug(">>> Entering addConversions110()")
     add(FirErrors.ANNOTATIONS_ON_BLOCK_LEVEL_EXPRESSION_ON_THE_SAME_LINE) { firDiagnostic ->
         AnnotationsOnBlockLevelExpressionOnTheSameLineImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5085,9 +5306,11 @@ private fun KaDiagnosticConverterBuilder.addConversions110() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions110()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions111() {
+	log.debug(">>> Entering addConversions111()")
     add(FirErrors.INFERRED_INVISIBLE_REIFIED_TYPE_ARGUMENT_WARNING) { firDiagnostic ->
         InferredInvisibleReifiedTypeArgumentWarningImpl(
             firSymbolBuilder.classifierBuilder.buildTypeParameterSymbol(firDiagnostic.a),
@@ -5139,9 +5362,11 @@ private fun KaDiagnosticConverterBuilder.addConversions111() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions111()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions112() {
+	log.debug(">>> Entering addConversions112()")
     add(FirErrors.ACTUAL_MISSING) { firDiagnostic ->
         ActualMissingImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5169,9 +5394,11 @@ private fun KaDiagnosticConverterBuilder.addConversions112() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions112()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions113() {
+	log.debug(">>> Entering addConversions113()")
     add(FirErrors.UNSIGNED_LITERAL_WITHOUT_DECLARATIONS_ON_CLASSPATH) { firDiagnostic ->
         UnsignedLiteralWithoutDeclarationsOnClasspathImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5185,9 +5412,11 @@ private fun KaDiagnosticConverterBuilder.addConversions113() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions113()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions114() {
+	log.debug(">>> Entering addConversions114()")
     add(FirErrors.INAPPLICABLE_ALL_TARGET) { firDiagnostic ->
         InapplicableAllTargetImpl(
             firDiagnostic.a,
@@ -5223,9 +5452,11 @@ private fun KaDiagnosticConverterBuilder.addConversions114() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions114()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions115() {
+	log.debug(">>> Entering addConversions115()")
     add(FirErrors.UNSUPPORTED_SEALED_FUN_INTERFACE) { firDiagnostic ->
         UnsupportedSealedFunInterfaceImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5260,9 +5491,11 @@ private fun KaDiagnosticConverterBuilder.addConversions115() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions115()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions116() {
+	log.debug(">>> Entering addConversions116()")
     add(FirErrors.OPT_IN_OVERRIDE_ERROR) { firDiagnostic ->
         OptInOverrideErrorImpl(
             firDiagnostic.a,
@@ -5313,9 +5546,11 @@ private fun KaDiagnosticConverterBuilder.addConversions116() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions116()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions117() {
+	log.debug(">>> Entering addConversions117()")
     add(FirErrors.INAPPLICABLE_OPERATOR_MODIFIER_WARNING) { firDiagnostic ->
         InapplicableOperatorModifierWarningImpl(
             firDiagnostic.a,
@@ -5361,9 +5596,11 @@ private fun KaDiagnosticConverterBuilder.addConversions117() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions117()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions118() {
+	log.debug(">>> Entering addConversions118()")
     add(FirErrors.CLASS_INHERITS_JAVA_SEALED_CLASS) { firDiagnostic ->
         ClassInheritsJavaSealedClassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5403,9 +5640,11 @@ private fun KaDiagnosticConverterBuilder.addConversions118() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions118()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions119() {
+	log.debug(">>> Entering addConversions119()")
     add(FirErrors.ILLEGAL_ESCAPE) { firDiagnostic ->
         IllegalEscapeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5462,9 +5701,11 @@ private fun KaDiagnosticConverterBuilder.addConversions119() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions119()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions120() {
+	log.debug(">>> Entering addConversions120()")
     add(FirErrors.MISSING_STDLIB_CLASS) { firDiagnostic ->
         MissingStdlibClassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5531,9 +5772,11 @@ private fun KaDiagnosticConverterBuilder.addConversions120() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions120()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions121() {
+	log.debug(">>> Entering addConversions121()")
     add(FirErrors.DESERIALIZATION_ERROR) { firDiagnostic ->
         DeserializationErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5579,9 +5822,11 @@ private fun KaDiagnosticConverterBuilder.addConversions121() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions121()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions122() {
+	log.debug(">>> Entering addConversions122()")
     add(FirErrors.MISSING_DEPENDENCY_CLASS_IN_EXPRESSION_TYPE) { firDiagnostic ->
         MissingDependencyClassInExpressionTypeImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -5640,9 +5885,11 @@ private fun KaDiagnosticConverterBuilder.addConversions122() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions122()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions123() {
+	log.debug(">>> Entering addConversions123()")
     add(FirErrors.VAR_PROPERTY_WITH_EXPLICIT_BACKING_FIELD) { firDiagnostic ->
         VarPropertyWithExplicitBackingFieldImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5688,9 +5935,11 @@ private fun KaDiagnosticConverterBuilder.addConversions123() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions123()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions124() {
+	log.debug(">>> Entering addConversions124()")
     add(FirErrors.CREATING_AN_INSTANCE_OF_ABSTRACT_CLASS) { firDiagnostic ->
         CreatingAnInstanceOfAbstractClassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5738,9 +5987,11 @@ private fun KaDiagnosticConverterBuilder.addConversions124() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions124()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions125() {
+	log.debug(">>> Entering addConversions125()")
     add(FirErrors.UNRESOLVED_LABEL) { firDiagnostic ->
         UnresolvedLabelImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5787,9 +6038,11 @@ private fun KaDiagnosticConverterBuilder.addConversions125() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions125()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions126() {
+	log.debug(">>> Entering addConversions126()")
     add(FirErrors.MISSING_DEPENDENCY_SUPERCLASS) { firDiagnostic ->
         MissingDependencySuperclassImpl(
             firDiagnostic.a,
@@ -5829,9 +6082,11 @@ private fun KaDiagnosticConverterBuilder.addConversions126() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions126()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions127() {
+	log.debug(">>> Entering addConversions127()")
     add(FirErrors.INHERITED_INTERSECTION_EQUALITY_BOUND) { firDiagnostic ->
         InheritedIntersectionEqualityBoundImpl(
             firSymbolBuilder.callableBuilder.buildCallableSymbol(firDiagnostic.a),
@@ -5874,9 +6129,11 @@ private fun KaDiagnosticConverterBuilder.addConversions127() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions127()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions128() {
+	log.debug(">>> Entering addConversions128()")
     add(FirErrors.NO_VALUE_FOR_PARAMETER) { firDiagnostic ->
         NoValueForParameterImpl(
             firDiagnostic.a,
@@ -5926,9 +6183,11 @@ private fun KaDiagnosticConverterBuilder.addConversions128() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions128()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions129() {
+	log.debug(">>> Entering addConversions129()")
     add(FirErrors.NO_THIS) { firDiagnostic ->
         NoThisImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -5979,9 +6238,11 @@ private fun KaDiagnosticConverterBuilder.addConversions129() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions129()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions130() {
+	log.debug(">>> Entering addConversions130()")
     add(FirErrors.SUPERTYPE_IS_EXTENSION_OR_CONTEXT_FUNCTION_TYPE) { firDiagnostic ->
         SupertypeIsExtensionOrContextFunctionTypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6036,9 +6297,11 @@ private fun KaDiagnosticConverterBuilder.addConversions130() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions130()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions131() {
+	log.debug(">>> Entering addConversions131()")
     add(FirErrors.SUPER_IS_NOT_AN_EXPRESSION) { firDiagnostic ->
         SuperIsNotAnExpressionImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6100,9 +6363,11 @@ private fun KaDiagnosticConverterBuilder.addConversions131() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions131()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions132() {
+	log.debug(">>> Entering addConversions132()")
     add(FirErrors.SEALED_CLASS_CONSTRUCTOR_CALL) { firDiagnostic ->
         SealedClassConstructorCallImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6171,9 +6436,11 @@ private fun KaDiagnosticConverterBuilder.addConversions132() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions132()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions133() {
+	log.debug(">>> Entering addConversions133()")
     add(FirErrors.TYPE_INTERSECTION_AS_REIFIED_DEPRECATION_WARNING) { firDiagnostic ->
         TypeIntersectionAsReifiedDeprecationWarningImpl(
             firSymbolBuilder.classifierBuilder.buildTypeParameterSymbol(firDiagnostic.a),
@@ -6219,9 +6486,11 @@ private fun KaDiagnosticConverterBuilder.addConversions133() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions133()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions134() {
+	log.debug(">>> Entering addConversions134()")
     add(FirErrors.WRONG_NUMBER_OF_TYPE_ARGUMENTS_IN_GET_CLASS_WARNING) { firDiagnostic ->
         WrongNumberOfTypeArgumentsInGetClassWarningImpl(
             firDiagnostic.a,
@@ -6269,9 +6538,11 @@ private fun KaDiagnosticConverterBuilder.addConversions134() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions134()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions135() {
+	log.debug(">>> Entering addConversions135()")
     add(FirErrors.INVALID_TYPE_OF_ANNOTATION_MEMBER) { firDiagnostic ->
         InvalidTypeOfAnnotationMemberImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6334,9 +6605,11 @@ private fun KaDiagnosticConverterBuilder.addConversions135() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions135()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions136() {
+	log.debug(">>> Entering addConversions136()")
     add(FirErrors.MISSING_VAL_ON_ANNOTATION_PARAMETER) { firDiagnostic ->
         MissingValOnAnnotationParameterImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6353,9 +6626,11 @@ private fun KaDiagnosticConverterBuilder.addConversions136() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions136()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions137() {
+	log.debug(">>> Entering addConversions137()")
     add(FirErrors.SUPERTYPE_INITIALIZED_WITHOUT_PRIMARY_CONSTRUCTOR) { firDiagnostic ->
         SupertypeInitializedWithoutPrimaryConstructorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6395,9 +6670,11 @@ private fun KaDiagnosticConverterBuilder.addConversions137() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions137()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions138() {
+	log.debug(">>> Entering addConversions138()")
     add(FirErrors.NAMED_CONTEXT_PARAMETER_IN_FUNCTION_TYPE) { firDiagnostic ->
         NamedContextParameterInFunctionTypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6436,9 +6713,11 @@ private fun KaDiagnosticConverterBuilder.addConversions138() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions138()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions139() {
+	log.debug(">>> Entering addConversions139()")
     add(FirErrors.SPREAD_OF_NULLABLE) { firDiagnostic ->
         SpreadOfNullableImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6470,9 +6749,11 @@ private fun KaDiagnosticConverterBuilder.addConversions139() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions139()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions140() {
+	log.debug(">>> Entering addConversions140()")
     add(FirErrors.DATA_CLASS_VARARG_PARAMETER) { firDiagnostic ->
         DataClassVarargParameterImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6504,9 +6785,11 @@ private fun KaDiagnosticConverterBuilder.addConversions140() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions140()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions141() {
+	log.debug(">>> Entering addConversions141()")
     add(FirErrors.PROPERTY_WITH_NO_TYPE_NO_INITIALIZER) { firDiagnostic ->
         PropertyWithNoTypeNoInitializerImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6534,9 +6817,11 @@ private fun KaDiagnosticConverterBuilder.addConversions141() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions141()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions142() {
+	log.debug(">>> Entering addConversions142()")
     add(FirErrors.NEXT_NONE_APPLICABLE) { firDiagnostic ->
         NextNoneApplicableImpl(
             firDiagnostic.a.map { firBasedSymbol ->
@@ -6583,9 +6868,11 @@ private fun KaDiagnosticConverterBuilder.addConversions142() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions142()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions143() {
+	log.debug(">>> Entering addConversions143()")
     add(FirErrors.REDUNDANT_INTERPOLATION_PREFIX) { firDiagnostic ->
         RedundantInterpolationPrefixImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6623,9 +6910,11 @@ private fun KaDiagnosticConverterBuilder.addConversions143() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions143()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions144() {
+	log.debug(">>> Entering addConversions144()")
     add(FirErrors.AMBIGUOUSLY_RESOLVED_EQUALITY_BOUND_ARGUMENT) { firDiagnostic ->
         AmbiguouslyResolvedEqualityBoundArgumentImpl(
             firDiagnostic.a.map { coneKotlinType ->
@@ -6684,9 +6973,11 @@ private fun KaDiagnosticConverterBuilder.addConversions144() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions144()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions145() {
+	log.debug(">>> Entering addConversions145()")
     add(FirErrors.UNSUPPORTED_FEATURE) { firDiagnostic ->
         UnsupportedFeatureImpl(
             firDiagnostic.a,
@@ -6750,9 +7041,11 @@ private fun KaDiagnosticConverterBuilder.addConversions145() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions145()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions146() {
+	log.debug(">>> Entering addConversions146()")
     add(FirErrors.LOCAL_ANNOTATION_CLASS_ERROR) { firDiagnostic ->
         LocalAnnotationClassErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6783,9 +7076,11 @@ private fun KaDiagnosticConverterBuilder.addConversions146() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions146()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions147() {
+	log.debug(">>> Entering addConversions147()")
     add(FirErrors.CLASS_CANNOT_BE_EXTENDED_DIRECTLY) { firDiagnostic ->
         ClassCannotBeExtendedDirectlyImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -6814,9 +7109,11 @@ private fun KaDiagnosticConverterBuilder.addConversions147() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions147()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions148() {
+	log.debug(">>> Entering addConversions148()")
     add(FirErrors.WRAPPED_LHS_IN_ASSIGNMENT.errorFactory) { firDiagnostic ->
         WrappedLhsInAssignmentErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6869,9 +7166,11 @@ private fun KaDiagnosticConverterBuilder.addConversions148() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions148()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions149() {
+	log.debug(">>> Entering addConversions149()")
     add(FirErrors.DELEGATION_SUPER_CALL_IN_ENUM_CONSTRUCTOR) { firDiagnostic ->
         DelegationSuperCallInEnumConstructorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6899,18 +7198,22 @@ private fun KaDiagnosticConverterBuilder.addConversions149() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions149()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions150() {
+	log.debug(">>> Entering addConversions150()")
     add(FirErrors.INVALID_IF_AS_EXPRESSION) { firDiagnostic ->
         InvalidIfAsExpressionImpl(
             firDiagnostic as KtPsiDiagnostic,
             token,
         )
     }
+	log.debug("<<< Exiting addConversions150()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions151() {
+	log.debug(">>> Entering addConversions151()")
     add(FirErrors.ABSTRACT_SUPER_CALL) { firDiagnostic ->
         AbstractSuperCallImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6953,9 +7256,11 @@ private fun KaDiagnosticConverterBuilder.addConversions151() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions151()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions152() {
+	log.debug(">>> Entering addConversions152()")
     add(FirErrors.OUTER_CLASS_ARGUMENTS_REQUIRED) { firDiagnostic ->
         OuterClassArgumentsRequiredImpl(
             firSymbolBuilder.classifierBuilder.buildClassLikeSymbol(firDiagnostic.a),
@@ -6975,9 +7280,11 @@ private fun KaDiagnosticConverterBuilder.addConversions152() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions152()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions153() {
+	log.debug(">>> Entering addConversions153()")
     add(FirErrors.PROPERTY_FIELD_DECLARATION_MISSING_INITIALIZER) { firDiagnostic ->
         PropertyFieldDeclarationMissingInitializerImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -6991,9 +7298,11 @@ private fun KaDiagnosticConverterBuilder.addConversions153() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions153()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions154() {
+	log.debug(">>> Entering addConversions154()")
     add(FirErrors.OTHER_ERROR_WITH_REASON) { firDiagnostic ->
         OtherErrorWithReasonImpl(
             firDiagnostic.a,
@@ -7027,9 +7336,11 @@ private fun KaDiagnosticConverterBuilder.addConversions154() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions154()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions155() {
+	log.debug(">>> Entering addConversions155()")
     add(FirJsErrors.CALL_TO_JS_MODULE_WITHOUT_MODULE_SYSTEM) { firDiagnostic ->
         CallToJsModuleWithoutModuleSystemImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -7059,9 +7370,11 @@ private fun KaDiagnosticConverterBuilder.addConversions155() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions155()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions156() {
+	log.debug(">>> Entering addConversions156()")
     add(FirErrors.DEPRECATED_SINCE_KOTLIN_OUTSIDE_KOTLIN_SUBPACKAGE) { firDiagnostic ->
         DeprecatedSinceKotlinOutsideKotlinSubpackageImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7106,9 +7419,11 @@ private fun KaDiagnosticConverterBuilder.addConversions156() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions156()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions157() {
+	log.debug(">>> Entering addConversions157()")
     add(FirErrors.ERROR_SUPPRESSION) { firDiagnostic ->
         ErrorSuppressionImpl(
             firDiagnostic.a,
@@ -7148,9 +7463,11 @@ private fun KaDiagnosticConverterBuilder.addConversions157() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions157()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions158() {
+	log.debug(">>> Entering addConversions158()")
     add(FirErrors.ANNOTATION_PARAMETER_DEFAULT_VALUE_MUST_BE_CONSTANT) { firDiagnostic ->
         AnnotationParameterDefaultValueMustBeConstantImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7172,9 +7489,11 @@ private fun KaDiagnosticConverterBuilder.addConversions158() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions158()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions159() {
+	log.debug(">>> Entering addConversions159()")
     add(FirJsErrors.JS_NAME_PROHIBITED_FOR_NAMED_NATIVE) { firDiagnostic ->
         JsNameProhibitedForNamedNativeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7208,9 +7527,11 @@ private fun KaDiagnosticConverterBuilder.addConversions159() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions159()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions160() {
+	log.debug(">>> Entering addConversions160()")
     add(FirErrors.IMPLICIT_PROPERTY_TYPE_MAKES_BEHAVIOR_ORDER_DEPENDANT_ERROR) { firDiagnostic ->
         ImplicitPropertyTypeMakesBehaviorOrderDependantErrorImpl(
             firSymbolBuilder.variableBuilder.buildVariableSymbol(firDiagnostic.a),
@@ -7243,9 +7564,11 @@ private fun KaDiagnosticConverterBuilder.addConversions160() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions160()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions161() {
+	log.debug(">>> Entering addConversions161()")
     add(FirErrors.BREAK_OR_CONTINUE_OUTSIDE_A_LOOP) { firDiagnostic ->
         BreakOrContinueOutsideALoopImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7285,9 +7608,11 @@ private fun KaDiagnosticConverterBuilder.addConversions161() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions161()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions162() {
+	log.debug(">>> Entering addConversions162()")
     add(FirErrors.PROJECTION_IN_TYPE_OF_ANNOTATION_MEMBER.errorFactory) { firDiagnostic ->
         ProjectionInTypeOfAnnotationMemberErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7324,9 +7649,11 @@ private fun KaDiagnosticConverterBuilder.addConversions162() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions162()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions163() {
+	log.debug(">>> Entering addConversions163()")
     add(FirErrors.CONFLICTING_PROJECTION_IN_TYPEALIAS_EXPANSION) { firDiagnostic ->
         ConflictingProjectionInTypealiasExpansionImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -7394,9 +7721,11 @@ private fun KaDiagnosticConverterBuilder.addConversions163() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions163()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions164() {
+	log.debug(">>> Entering addConversions164()")
     add(FirErrors.VARARG_OUTSIDE_PARENTHESES) { firDiagnostic ->
         VarargOutsideParenthesesImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7436,9 +7765,11 @@ private fun KaDiagnosticConverterBuilder.addConversions164() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions164()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions165() {
+	log.debug(">>> Entering addConversions165()")
     add(FirErrors.EXPOSED_PARAMETER_TYPE) { firDiagnostic ->
         ExposedParameterTypeImpl(
             firDiagnostic.a,
@@ -7472,9 +7803,11 @@ private fun KaDiagnosticConverterBuilder.addConversions165() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions165()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions166() {
+	log.debug(">>> Entering addConversions166()")
     add(FirJsErrors.CALL_FROM_UMD_MUST_BE_JS_MODULE_AND_JS_NON_MODULE) { firDiagnostic ->
         CallFromUmdMustBeJsModuleAndJsNonModuleImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7513,9 +7846,11 @@ private fun KaDiagnosticConverterBuilder.addConversions166() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions166()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions167() {
+	log.debug(">>> Entering addConversions167()")
     add(FirErrors.OPT_IN_MARKER_WITH_WRONG_RETENTION) { firDiagnostic ->
         OptInMarkerWithWrongRetentionImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7573,9 +7908,11 @@ private fun KaDiagnosticConverterBuilder.addConversions167() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions167()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions168() {
+	log.debug(">>> Entering addConversions168()")
     add(FirJsErrors.JS_BUILTIN_NAME_CLASH) { firDiagnostic ->
         JsBuiltinNameClashImpl(
             firDiagnostic.a,
@@ -7610,9 +7947,11 @@ private fun KaDiagnosticConverterBuilder.addConversions168() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions168()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions169() {
+	log.debug(">>> Entering addConversions169()")
     add(FirErrors.ANNOTATION_WITH_USE_SITE_TARGET_ON_EXPRESSION.errorFactory) { firDiagnostic ->
         AnnotationWithUseSiteTargetOnExpressionErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7636,9 +7975,11 @@ private fun KaDiagnosticConverterBuilder.addConversions169() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions169()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions170() {
+	log.debug(">>> Entering addConversions170()")
     add(FirErrors.UNRESOLVED_REFERENCE_WRONG_RECEIVER) { firDiagnostic ->
         UnresolvedReferenceWrongReceiverImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -7685,9 +8026,11 @@ private fun KaDiagnosticConverterBuilder.addConversions170() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions170()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions171() {
+	log.debug(">>> Entering addConversions171()")
     add(FirErrors.NULLABLE_SUPERTYPE_THROUGH_TYPEALIAS.errorFactory) { firDiagnostic ->
         NullableSupertypeThroughTypealiasErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7720,9 +8063,11 @@ private fun KaDiagnosticConverterBuilder.addConversions171() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions171()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions172() {
+	log.debug(">>> Entering addConversions172()")
     add(FirErrors.DIVISION_BY_ZERO) { firDiagnostic ->
         DivisionByZeroImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7773,9 +8118,11 @@ private fun KaDiagnosticConverterBuilder.addConversions172() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions172()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions173() {
+	log.debug(">>> Entering addConversions173()")
     add(FirErrors.ANNOTATION_ARGUMENT_MUST_BE_CONST) { firDiagnostic ->
         AnnotationArgumentMustBeConstImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7825,9 +8172,11 @@ private fun KaDiagnosticConverterBuilder.addConversions173() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions173()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions174() {
+	log.debug(">>> Entering addConversions174()")
     add(FirErrors.MISSING_DEPENDENCY_SUPERCLASS_WARNING) { firDiagnostic ->
         MissingDependencySuperclassWarningImpl(
             firDiagnostic.a,
@@ -7897,9 +8246,11 @@ private fun KaDiagnosticConverterBuilder.addConversions174() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions174()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions175() {
+	log.debug(">>> Entering addConversions175()")
     add(FirErrors.SUPERTYPE_APPEARS_TWICE) { firDiagnostic ->
         SupertypeAppearsTwiceImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -7945,9 +8296,11 @@ private fun KaDiagnosticConverterBuilder.addConversions175() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions175()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions176() {
+	log.debug(">>> Entering addConversions176()")
     add(FirErrors.WRONG_MODIFIER_CONTAINING_DECLARATION) { firDiagnostic ->
         WrongModifierContainingDeclarationImpl(
             firDiagnostic.a,
@@ -7991,9 +8344,11 @@ private fun KaDiagnosticConverterBuilder.addConversions176() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions176()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions177() {
+	log.debug(">>> Entering addConversions177()")
     add(FirErrors.EXPOSED_TYPEALIAS_EXPANDED_TYPE) { firDiagnostic ->
         ExposedTypealiasExpandedTypeImpl(
             firDiagnostic.a,
@@ -8018,9 +8373,11 @@ private fun KaDiagnosticConverterBuilder.addConversions177() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions177()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions178() {
+	log.debug(">>> Entering addConversions178()")
     add(FirErrors.EQUALITY_NOT_APPLICABLE_BY_EQUALITY_BOUNDS) { firDiagnostic ->
         EqualityNotApplicableByEqualityBoundsImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -8085,9 +8442,11 @@ private fun KaDiagnosticConverterBuilder.addConversions178() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions178()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions179() {
+	log.debug(">>> Entering addConversions179()")
     add(FirErrors.DEFINITELY_NON_NULLABLE_AS_REIFIED) { firDiagnostic ->
         DefinitelyNonNullableAsReifiedImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8107,9 +8466,11 @@ private fun KaDiagnosticConverterBuilder.addConversions179() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions179()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions180() {
+	log.debug(">>> Entering addConversions180()")
     add(FirErrors.NESTED_CLASS_NOT_ALLOWED_IN_LOCAL.warningFactory) { firDiagnostic ->
         NestedClassNotAllowedInLocalWarningImpl(
             firDiagnostic.a,
@@ -8143,18 +8504,22 @@ private fun KaDiagnosticConverterBuilder.addConversions180() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions180()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions181() {
+	log.debug(">>> Entering addConversions181()")
     add(FirJsErrors.DATA_CLASS_COPY_JS_EXPORTABILITY_WILL_BE_CHANGED.errorFactory) { firDiagnostic ->
         DataClassCopyJsExportabilityWillBeChangedErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
             token,
         )
     }
+	log.debug("<<< Exiting addConversions181()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions182() {
+	log.debug(">>> Entering addConversions182()")
     add(FirErrors.INVISIBLE_REFERENCE_WARNING) { firDiagnostic ->
         InvisibleReferenceWarningImpl(
             firSymbolBuilder.buildSymbol(firDiagnostic.a),
@@ -8176,9 +8541,11 @@ private fun KaDiagnosticConverterBuilder.addConversions182() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions182()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions183() {
+	log.debug(">>> Entering addConversions183()")
     add(FirJsErrors.JS_NAME_CLASH) { firDiagnostic ->
         JsNameClashImpl(
             firDiagnostic.a,
@@ -8214,9 +8581,11 @@ private fun KaDiagnosticConverterBuilder.addConversions183() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions183()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions184() {
+	log.debug(">>> Entering addConversions184()")
     add(FirErrors.UNRESOLVED_EQUALITY_BOUND_ARGUMENT) { firDiagnostic ->
         UnresolvedEqualityBoundArgumentImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8237,9 +8606,11 @@ private fun KaDiagnosticConverterBuilder.addConversions184() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions184()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions185() {
+	log.debug(">>> Entering addConversions185()")
     add(FirErrors.NOT_AN_ANNOTATION_CLASS) { firDiagnostic ->
         NotAnAnnotationClassImpl(
             firDiagnostic.a,
@@ -8277,9 +8648,11 @@ private fun KaDiagnosticConverterBuilder.addConversions185() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions185()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions186() {
+	log.debug(">>> Entering addConversions186()")
     add(FirErrors.FINAL_UPPER_BOUND) { firDiagnostic ->
         FinalUpperBoundImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -8318,9 +8691,11 @@ private fun KaDiagnosticConverterBuilder.addConversions186() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions186()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions187() {
+	log.debug(">>> Entering addConversions187()")
     add(FirErrors.RESULT_TYPE_MISMATCH) { firDiagnostic ->
         ResultTypeMismatchImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -8342,9 +8717,11 @@ private fun KaDiagnosticConverterBuilder.addConversions187() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions187()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions188() {
+	log.debug(">>> Entering addConversions188()")
     add(FirErrors.INTERFACE_WITH_SUPERCLASS) { firDiagnostic ->
         InterfaceWithSuperclassImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8420,9 +8797,11 @@ private fun KaDiagnosticConverterBuilder.addConversions188() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions188()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions189() {
+	log.debug(">>> Entering addConversions189()")
     add(FirErrors.ANNOTATION_CLASS_MEMBER) { firDiagnostic ->
         AnnotationClassMemberImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8443,9 +8822,11 @@ private fun KaDiagnosticConverterBuilder.addConversions189() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions189()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions190() {
+	log.debug(">>> Entering addConversions190()")
     add(FirErrors.MIXING_NAMED_AND_POSITIONAL_ARGUMENTS) { firDiagnostic ->
         MixingNamedAndPositionalArgumentsImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8494,9 +8875,11 @@ private fun KaDiagnosticConverterBuilder.addConversions190() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions190()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions191() {
+	log.debug(">>> Entering addConversions191()")
     add(FirErrors.DATA_CLASS_OVERRIDE_DEFAULT_VALUES) { firDiagnostic ->
         DataClassOverrideDefaultValuesImpl(
             firSymbolBuilder.callableBuilder.buildCallableSymbol(firDiagnostic.a),
@@ -8556,9 +8939,11 @@ private fun KaDiagnosticConverterBuilder.addConversions191() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions191()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions192() {
+	log.debug(">>> Entering addConversions192()")
     add(FirErrors.DATA_CLASS_CONSISTENT_COPY_WRONG_ANNOTATION_TARGET) { firDiagnostic ->
         DataClassConsistentCopyWrongAnnotationTargetImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8633,9 +9018,11 @@ private fun KaDiagnosticConverterBuilder.addConversions192() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions192()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions193() {
+	log.debug(">>> Entering addConversions193()")
     add(FirErrors.OPERATOR_CALL_ON_CONSTRUCTOR) { firDiagnostic ->
         OperatorCallOnConstructorImpl(
             firDiagnostic.a,
@@ -8686,9 +9073,11 @@ private fun KaDiagnosticConverterBuilder.addConversions193() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions193()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions194() {
+	log.debug(">>> Entering addConversions194()")
     add(FirErrors.MISSING_DEPENDENCY_CLASS_IN_LAMBDA_PARAMETER) { firDiagnostic ->
         MissingDependencyClassInLambdaParameterImpl(
             firSymbolBuilder.typeBuilder.buildKtType(firDiagnostic.a),
@@ -8750,9 +9139,11 @@ private fun KaDiagnosticConverterBuilder.addConversions194() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions194()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions195() {
+	log.debug(">>> Entering addConversions195()")
     add(FirErrors.INAPPLICABLE_ALL_TARGET_IN_MULTI_ANNOTATION) { firDiagnostic ->
         InapplicableAllTargetInMultiAnnotationImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8797,9 +9188,11 @@ private fun KaDiagnosticConverterBuilder.addConversions195() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions195()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions196() {
+	log.debug(">>> Entering addConversions196()")
     add(FirErrors.NULLABLE_SUPERTYPE) { firDiagnostic ->
         NullableSupertypeImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8841,9 +9234,11 @@ private fun KaDiagnosticConverterBuilder.addConversions196() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions196()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions197() {
+	log.debug(">>> Entering addConversions197()")
     add(FirErrors.DELEGATION_NOT_TO_INTERFACE) { firDiagnostic ->
         DelegationNotToInterfaceImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8870,9 +9265,11 @@ private fun KaDiagnosticConverterBuilder.addConversions197() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions197()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions198() {
+	log.debug(">>> Entering addConversions198()")
     add(FirErrors.ANNOTATION_IN_CONTRACT_ERROR) { firDiagnostic ->
         AnnotationInContractErrorImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8894,9 +9291,11 @@ private fun KaDiagnosticConverterBuilder.addConversions198() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions198()")
 }
 
 private fun KaDiagnosticConverterBuilder.addConversions199() {
+	log.debug(">>> Entering addConversions199()")
     add(FirJsErrors.NAME_CONTAINS_ILLEGAL_CHARS) { firDiagnostic ->
         NameContainsIllegalCharsImpl(
             firDiagnostic as KtPsiDiagnostic,
@@ -8921,4 +9320,5 @@ private fun KaDiagnosticConverterBuilder.addConversions199() {
             token,
         )
     }
+	log.debug("<<< Exiting addConversions199()")
 }

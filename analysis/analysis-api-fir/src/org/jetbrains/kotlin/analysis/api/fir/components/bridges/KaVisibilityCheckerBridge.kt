@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.psi.KtExpression
 import org.jetbrains.kotlin.analysis.api.visibility.createUseSiteVisibilityChecker as createUseSiteVisibilityCheckerEndpoint
 import org.jetbrains.kotlin.analysis.api.visibility.isPublicApi as isPublicApiEndpoint
 import org.jetbrains.kotlin.analysis.api.visibility.isVisibleInClass as isVisibleInClassEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaVisibilityChecker] surface through the new public `context(session: KaSession)` visibility endpoints, which in turn
@@ -29,6 +30,7 @@ import org.jetbrains.kotlin.analysis.api.visibility.isVisibleInClass as isVisibl
 internal class KaVisibilityCheckerBridge(
     override val analysisSessionProvider: () -> KaSession,
 ) : KaBaseSessionComponent<KaSession>(), KaVisibilityChecker {
+	private val log = LoggerFactory.getLogger(KaVisibilityCheckerBridge::class.java)
     override fun createUseSiteVisibilityChecker(
         useSiteFile: KaFileSymbol,
         receiverExpression: KtExpression?,
@@ -37,7 +39,9 @@ internal class KaVisibilityCheckerBridge(
         context(analysisSession) {
             // The endpoint now returns the new visibility.KaUseSiteVisibilityChecker. Its only implementation also implements the legacy
             // components.KaUseSiteVisibilityChecker, so narrowing the result back to the legacy surface is safe.
+			log.debug(">>> Entering createUseSiteVisibilityChecker(useSiteFile={},receiverExpression={},position={})", useSiteFile, receiverExpression, position)
             createUseSiteVisibilityCheckerEndpoint(useSiteFile, receiverExpression, position) as KaUseSiteVisibilityChecker
+			log.debug("<<< Exiting createUseSiteVisibilityChecker(useSiteFile={},receiverExpression={},position={})", useSiteFile, receiverExpression, position)
         }
 
     override fun KaCallableSymbol.isVisibleInClass(classSymbol: KaClassSymbol): Boolean =

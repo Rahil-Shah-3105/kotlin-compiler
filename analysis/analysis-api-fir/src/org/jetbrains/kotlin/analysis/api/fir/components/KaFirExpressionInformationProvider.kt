@@ -38,44 +38,54 @@ import org.jetbrains.kotlin.resolution.KtResolvable
 import org.jetbrains.kotlin.types.SmartcastStability
 import org.jetbrains.kotlin.utils.exceptions.errorWithAttachment
 import org.jetbrains.kotlin.utils.exceptions.withPsiEntry
+import org.slf4j.LoggerFactory
 
 @KaImplementationDetail
 internal class KaFirExpressionInformationProvider(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsExpressionInformationProvider, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirExpressionInformationProvider::class.java)
     override fun targetSymbol(returnExpression: KtReturnExpression): KaCallableSymbol? =
         with(analysisSession) { returnExpression.resolveSymbol() }
 
     override fun computeMissingCases(whenExpression: KtWhenExpression): List<KaWhenMissingCase> =
         whenExpression.withPsiValidityAssertion {
+			log.debug(">>> Entering computeMissingCases(whenExpression={})", whenExpression)
             val firWhenExpression =
                 whenExpression.getOrBuildFirSafe<FirWhenExpression>(analysisSession.resolutionFacade) ?: return emptyList()
             val compilerMissingCases = withSession(analysisSession.resolutionFacade.useSiteFirSession) {
                 FirWhenExhaustivenessComputer.computeAllMissingCases(firWhenExpression)
             }
+			log.debug("<<< Exiting computeMissingCases(whenExpression={})", whenExpression)
             return compilerMissingCases.map { it.toKaWhenMissingCase() }
         }
 
     override fun isUsedAsExpression(expression: KtExpression): Boolean = expression.withPsiValidityAssertion {
+		log.debug(">>> Entering isUsedAsExpression(expression={})", expression)
         context(analysisSession) {
             isUsed(expression, null)
         }
+		log.debug("<<< Exiting isUsedAsExpression(expression={})", expression)
     }
 
     override fun isUsedAsResultOfLambda(expression: KtExpression): Boolean = expression.withPsiValidityAssertion {
+		log.debug(">>> Entering isUsedAsResultOfLambda(expression={})", expression)
         val additionalInfoCollector = AdditionalInfoCollector()
             .also { collector -> context(analysisSession) { isUsed(expression, collector) } }
         additionalInfoCollector.isUsedAsResultOfLambda
+		log.debug("<<< Exiting isUsedAsResultOfLambda(expression={})", expression)
     }
 
     override fun isStableForSmartCasting(expression: KtExpression): Boolean =
         expression.withPsiValidityAssertion {
+			log.debug(">>> Entering isStableForSmartCasting(expression={})", expression)
             val firFile = expression.containingKtFile.getOrBuildFirFile(resolutionFacade)
             val context = ContextCollector.process(resolutionFacade, firFile, targetElement = expression)
                 ?: errorWithAttachment("Cannot find context for ${expression::class}") {
                     withPsiEntry("position", expression)
                 }
 
+			log.debug("<<< Exiting isStableForSmartCasting(expression={})", expression)
             return context.expressionStability == SmartcastStability.STABLE_VALUE
         }
 
@@ -101,6 +111,7 @@ internal class KaFirExpressionInformationProvider(
         psiElement: PsiElement,
         additionalElementUsageInfoContext: AdditionalInfoCollector?,
     ): Boolean = when (psiElement) {
+		log.debug(">>> Entering isUsed(psiElement={},additionalElementUsageInfoContext={})", psiElement, additionalElementUsageInfoContext)
         /**
          * DECLARATIONS
          */
@@ -159,6 +170,7 @@ internal class KaFirExpressionInformationProvider(
         // All other expressions are used if their parent expression uses them.
         else ->
             doesParentUseChild(psiElement.parent, psiElement, additionalElementUsageInfoContext)
+			log.debug("<<< Exiting isUsed(psiElement={},additionalElementUsageInfoContext={})", psiElement, additionalElementUsageInfoContext)
     }
 
     context(session: KaSession)
@@ -167,6 +179,7 @@ internal class KaFirExpressionInformationProvider(
         child: PsiElement,
         additionalInfoCollector: AdditionalInfoCollector?,
     ): Boolean = when (parent) {
+		log.debug(">>> Entering doesParentUseChild(parent={},child={},additionalInfoCollector={})", parent, child, additionalInfoCollector)
         /**
          * NON-EXPRESSION PARENTS
          */
@@ -245,6 +258,7 @@ internal class KaFirExpressionInformationProvider(
         is KtContractEffectList ->
             false
 
+		log.debug("<<< Exiting doesParentUseChild(parent={},child={},additionalInfoCollector={})", parent, child, additionalInfoCollector)
         !is KtExpression ->
             errorWithAttachment("Unhandled Non-KtExpression parent of KtExpression: ${parent::class}") {
                 withPsiEntry("parent", parent)
@@ -443,12 +457,14 @@ internal class KaFirExpressionInformationProvider(
 @OptIn(KtExperimentalApi::class)
 context(session: KaSession)
 private fun doesDoubleColonUseLHS(lhs: PsiElement): Boolean {
+	log.debug(">>> Entering doesDoubleColonUseLHS(lhs={})", lhs)
     val reference = when (val inner = lhs.unwrapParenthesesLabelsAndAnnotations()) {
         is KtReferenceExpression -> inner
         is KtDotQualifiedExpression -> inner.selectorExpression
         else -> null
     } as? KtResolvable ?: return true
 
+	log.debug("<<< Exiting doesDoubleColonUseLHS(lhs={})", lhs)
     return reference.canReferenceCallable
 }
 
@@ -481,6 +497,8 @@ private val KtResolvable.canReferenceCallable: Boolean
  */
 context(_: KaSession)
 private fun doesCallExpressionUseCallee(callee: PsiElement): Boolean {
+	log.debug(">>> Entering doesCallExpressionUseCallee(callee={})", callee)
+	log.debug("<<< Exiting doesCallExpressionUseCallee(callee={})", callee)
     return callee !is KtReferenceExpression || isVariableAccessCall(callee)
 }
 
@@ -488,6 +506,8 @@ private fun doesCallExpressionUseCallee(callee: PsiElement): Boolean {
  * The body of setters is always used. The body of getters is only used if they are expression bodies.
  */
 private fun doesPropertyAccessorUseBody(propertyAccessor: KtPropertyAccessor, body: PsiElement): Boolean {
+	log.debug(">>> Entering doesPropertyAccessorUseBody(propertyAccessor={},body={})", propertyAccessor, body)
+	log.debug("<<< Exiting doesPropertyAccessorUseBody(propertyAccessor={},body={})", propertyAccessor, body)
     return propertyAccessor.isSetter || (propertyAccessor.isGetter && body !is KtBlockExpression)
 }
 
@@ -500,28 +520,34 @@ private fun doesPropertyAccessorUseBody(propertyAccessor: KtPropertyAccessor, bo
  */
 context(session: KaSession)
 private fun doesNamedFunctionUseBody(namedFunction: KtNamedFunction, body: PsiElement): Boolean = when {
+	log.debug(">>> Entering doesNamedFunctionUseBody(namedFunction={},body={})", namedFunction, body)
     // The body is a block expression e.g., fun foo(): Int { return bar }
     namedFunction.bodyBlockExpression == body -> false
     // Note that `namedFunction.hasBlockBody() == false` means the function definition uses `=` e.g., fun foo() = bar
     !returnsUnit(namedFunction) -> true
     namedFunction.bodyExpression == body -> (body as KtExpression).expressionType?.classId == KaStandardTypeClassIds.UNIT
     else -> false
+	log.debug("<<< Exiting doesNamedFunctionUseBody(namedFunction={},body={})", namedFunction, body)
 }
 
 
 context(session: KaSession)
 private fun isVariableAccessCall(reference: KtReferenceExpression): Boolean = when (val resolution = reference.resolveToCall()) {
+	log.debug(">>> Entering isVariableAccessCall(reference={})", reference)
     is KaSuccessCallInfo ->
         resolution.call is KaVariableAccessCall
     else ->
         false
+		log.debug("<<< Exiting isVariableAccessCall(reference={})", reference)
 }
 
 context(session: KaSession)
 private fun returnsUnit(declaration: KtDeclarationWithReturnType): Boolean = declaration.returnType.classId == KaStandardTypeClassIds.UNIT
 
 internal fun WhenMissingCase.toKaWhenMissingCase(): KaWhenMissingCase = when (this) {
+	log.debug(">>> Entering returnsUnit(declaration={})", declaration)
     is WhenMissingCase.Unknown -> KaWhenMissingCase.UnknownCase
+	log.debug(">>> Entering toKaWhenMissingCase()")
     is WhenMissingCase.ConditionTypeIsExpect.SealedClass -> KaWhenMissingCase.ExpectTypeCase.ExpectSealedClassCase
     is WhenMissingCase.ConditionTypeIsExpect.SealedInterface -> KaWhenMissingCase.ExpectTypeCase.ExpectSealedInterfaceCase
     is WhenMissingCase.ConditionTypeIsExpect.Enum -> KaWhenMissingCase.ExpectTypeCase.ExpectEnumCase
@@ -530,4 +556,5 @@ internal fun WhenMissingCase.toKaWhenMissingCase(): KaWhenMissingCase = when (th
     is WhenMissingCase.BooleanIsMissing.FalseIsMissing -> KaWhenMissingCase.BooleanCase(false)
     is WhenMissingCase.IsTypeCheckIsMissing -> KaWhenMissingCase.TypeCase(classId, isSingleton, ownTypeParametersCount)
     is WhenMissingCase.EnumCheckIsMissing -> KaWhenMissingCase.EnumEntryCase(callableId)
+	log.debug("<<< Exiting toKaWhenMissingCase()")
 }

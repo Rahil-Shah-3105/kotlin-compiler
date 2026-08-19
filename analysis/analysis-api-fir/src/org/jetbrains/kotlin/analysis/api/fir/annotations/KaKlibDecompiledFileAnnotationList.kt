@@ -15,6 +15,7 @@ import org.jetbrains.kotlin.analysis.api.lifetime.withValidityAssertion
 import org.jetbrains.kotlin.fir.declarations.toAnnotationClassId
 import org.jetbrains.kotlin.fir.expressions.FirAnnotation
 import org.jetbrains.kotlin.name.ClassId
+import org.slf4j.LoggerFactory
 
 /**
  * Implementation of the file annotation list for decompiled KLibs.
@@ -24,6 +25,7 @@ internal class KaKlibDecompiledFileAnnotationList private constructor(
     private val fileAnnotations: List<FirAnnotation>,
     private val builder: KaSymbolByFirBuilder,
 ) : AbstractList<KaAnnotation>(), KaAnnotationList {
+	private val log = LoggerFactory.getLogger(KaKlibDecompiledFileAnnotationList::class.java)
     private val backingAnnotations by lazy {
         fileAnnotations.map { it.toKaAnnotation(builder) }
     }
@@ -31,14 +33,20 @@ internal class KaKlibDecompiledFileAnnotationList private constructor(
         get() = builder.token
 
     override fun isEmpty(): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isEmpty()")
         backingAnnotations.isEmpty()
+		log.debug("<<< Exiting isEmpty()")
+		log.debug("<<< Exiting get(index={})", index)
     }
 
     override val size: Int
         get() = withValidityAssertion { backingAnnotations.size }
 
     override fun iterator(): Iterator<KaAnnotation> = withValidityAssertion {
+		log.debug(">>> Entering iterator()")
         backingAnnotations.iterator()
+		log.debug("<<< Exiting iterator()")
+		log.debug(">>> Entering get(index={})", index)
     }
 
     override fun get(index: Int): KaAnnotation = withValidityAssertion {
@@ -46,7 +54,9 @@ internal class KaKlibDecompiledFileAnnotationList private constructor(
     }
 
     override fun contains(classId: ClassId): Boolean = withValidityAssertion {
+		log.debug(">>> Entering contains(classId={})", classId)
         fileAnnotations.any { it.toAnnotationClassId(builder.rootSession) == classId }
+		log.debug("<<< Exiting contains(classId={})", classId)
     }
 
     override fun get(classId: ClassId): List<KaAnnotation> = withValidityAssertion {
@@ -60,10 +70,12 @@ internal class KaKlibDecompiledFileAnnotationList private constructor(
 
     companion object {
         fun create(fileAnnotations: List<FirAnnotation>, builder: KaSymbolByFirBuilder): KaAnnotationList {
+			log.debug(">>> Entering create(fileAnnotations={},builder={})", fileAnnotations, builder)
             return when {
                 fileAnnotations.isEmpty() -> KaBaseEmptyAnnotationList(builder.token)
                 else -> KaKlibDecompiledFileAnnotationList(fileAnnotations, builder)
             }
+			log.debug("<<< Exiting create(fileAnnotations={},builder={})", fileAnnotations, builder)
         }
     }
 }

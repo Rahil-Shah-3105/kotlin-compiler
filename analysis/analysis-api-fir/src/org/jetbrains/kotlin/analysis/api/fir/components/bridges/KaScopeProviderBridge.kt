@@ -32,6 +32,7 @@ import org.jetbrains.kotlin.analysis.api.scopes.scope as scopeEndpoint
 import org.jetbrains.kotlin.analysis.api.scopes.staticDeclaredMemberScope as staticDeclaredMemberScopeEndpoint
 import org.jetbrains.kotlin.analysis.api.scopes.staticMemberScope as staticMemberScopeEndpoint
 import org.jetbrains.kotlin.analysis.api.scopes.syntheticJavaPropertiesScope as syntheticJavaPropertiesScopeEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaScopeProvider] surface through the new public `context(session: KaSession)` scope endpoints, which in turn reach the
@@ -42,6 +43,7 @@ import org.jetbrains.kotlin.analysis.api.scopes.syntheticJavaPropertiesScope as 
 internal class KaScopeProviderBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaScopeProvider {
+	private val log = LoggerFactory.getLogger(KaScopeProviderBridge::class.java)
     private val proxy: KaInternalsScopeProvider
         get() = analysisSession.scopeProvider
 
@@ -85,6 +87,8 @@ internal class KaScopeProviderBridge(
         get() = context(analysisSession) { syntheticJavaPropertiesScopeEndpoint }
 
     override fun KtFile.scopeContext(position: KtElement): KaScopeContext =
+		log.debug(">>> Entering scopeContext(position={})", position)
+		log.debug("<<< Exiting scopeContext(position={})", position)
         proxy.scopeContext(this, position)
 
     override val KtFile.importingScopeContext: KaScopeContext
@@ -92,4 +96,6 @@ internal class KaScopeProviderBridge(
 
     override fun KaScopeContext.compositeScope(filter: (KaScopeKind) -> Boolean): KaScope =
         proxy.compositeScope(this, filter)
+		log.debug(">>> Entering compositeScope(filter={})", filter)
+		log.debug("<<< Exiting compositeScope(filter={})", filter)
 }

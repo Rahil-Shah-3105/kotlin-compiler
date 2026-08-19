@@ -93,10 +93,12 @@ import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
 import org.jetbrains.kotlin.utils.addToStdlib.runIf
 import org.jetbrains.kotlin.utils.addToStdlib.safeAs
 import org.jetbrains.kotlin.utils.exceptions.*
+import org.slf4j.LoggerFactory
 
 internal class KaFirResolver(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseResolver<KaFirSession>(), KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaFirResolver::class.java)
     /**
      * Notes on the implementation:
      *
@@ -129,6 +131,7 @@ internal class KaFirResolver(
      */
     override fun isImplicitReferenceToCompanion(simpleNameExpression: KtSimpleNameExpression): Boolean =
         simpleNameExpression.withPsiValidityAssertion {
+			log.debug(">>> Entering isImplicitReferenceToCompanion(simpleNameExpression={})", simpleNameExpression)
             val implicitInvokeCall = run {
                 val parentCallExpression = simpleNameExpression.parent as? KtCallExpression
                 parentCallExpression?.getOrBuildFir(analysisSession.resolutionFacade) as? FirImplicitInvokeCall
@@ -137,14 +140,18 @@ internal class KaFirResolver(
             val wholeQualifier = implicitInvokeCall?.explicitReceiver
                 ?: simpleNameExpression.getOrBuildFir(analysisSession.resolutionFacade)
 
+			log.debug("<<< Exiting isImplicitReferenceToCompanion(simpleNameExpression={})", simpleNameExpression)
             return wholeQualifier is FirResolvedQualifier && wholeQualifier.resolvedToCompanionObject
         }
 
     override fun usesContextSensitiveResolution(simpleNameExpression: KtSimpleNameExpression): Boolean =
+		log.debug(">>> Entering usesContextSensitiveResolution(simpleNameExpression={})", simpleNameExpression)
+		log.debug("<<< Exiting usesContextSensitiveResolution(simpleNameExpression={})", simpleNameExpression)
         contextSensitiveResolutionStatus(simpleNameExpression) is KaContextSensitiveResolutionStatus.Used
 
     override fun contextSensitiveResolutionStatus(simpleNameExpression: KtSimpleNameExpression): KaContextSensitiveResolutionStatus =
         simpleNameExpression.withPsiValidityAssertion {
+			log.debug(">>> Entering contextSensitiveResolutionStatus(simpleNameExpression={})", simpleNameExpression)
             val fir = simpleNameExpression.getOrBuildFir(analysisSession.resolutionFacade)
                 ?: return KaContextSensitiveResolutionNotAvailableImpl
 
@@ -173,12 +180,15 @@ internal class KaFirResolver(
                 ContextSensitiveResolutionMightBeUsed in nonFatalDiagnostics -> KaContextSensitiveResolutionQualifierCanBeRemovedImpl
                 else -> KaContextSensitiveResolutionNotAvailableImpl
             }
+			log.debug("<<< Exiting contextSensitiveResolutionStatus(simpleNameExpression={})", simpleNameExpression)
         }
 
     private fun FirElement.isResolvedThroughContextSensitiveResolution(): Boolean = when (this) {
+		log.debug(">>> Entering isResolvedThroughContextSensitiveResolution()")
         is FirResolvedTypeRef -> resolvedSymbolOrigin == FirResolvedSymbolOrigin.ContextSensitive
         is FirResolvedQualifier -> resolvedSymbolOrigin == FirResolvedSymbolOrigin.ContextSensitive
         else -> toReference(analysisSession.firSession)?.isContextSensitive == true
+		log.debug("<<< Exiting isResolvedThroughContextSensitiveResolution()")
     }
 
     /**
@@ -196,6 +206,8 @@ internal class KaFirResolver(
      * falls back to the simple name's own FIR.
      */
     private fun KtSimpleNameExpression.qualifiedExpressionFir(): FirElement? {
+		log.debug(">>> Entering qualifiedExpressionFir()")
+		log.debug("<<< Exiting qualifiedExpressionFir()")
         return getQualifiedExpressionForSelector()?.getOrBuildFir(analysisSession.resolutionFacade)
     }
 
@@ -218,6 +230,7 @@ internal class KaFirResolver(
      * therefore yield `null`.
      */
     private fun KtSimpleNameExpression.enclosingTypeOperatorCall(): FirTypeOperatorCall? {
+		log.debug(">>> Entering enclosingTypeOperatorCall()")
         val userType = parent as? KtUserType ?: return null
         if (userType.referenceExpression != this) return null
 
@@ -228,9 +241,11 @@ internal class KaFirResolver(
 
             else -> null
         }
+		log.debug("<<< Exiting enclosingTypeOperatorCall()")
     }
 
     override fun performSymbolResolution(psi: KtElement): KaSymbolResolutionAttempt? = wrapError(psi) {
+		log.debug(">>> Entering performSymbolResolution(psi={})", psi)
         when (psi) {
             // A user type redirects to its inner reference expression, which is cached on its own,
             // so we don't store a duplicate cache entry for the user type itself.
@@ -253,6 +268,7 @@ internal class KaFirResolver(
                 resolveSymbol(psi)
             }
         }
+		log.debug("<<< Exiting performSymbolResolution(psi={})", psi)
     }
 
     /**
@@ -265,23 +281,32 @@ internal class KaFirResolver(
      *   The actual resolution target is in [FirProperty.delegate] (e.g., [FirFunctionCall]), which conflicts with the regular logic.
      */
     private fun KtElement.getOrBuildFirWithAdjustments(): FirElement? = when (this) {
+		log.debug(">>> Entering getOrBuildFirWithAdjustments()")
         is KtPropertyDelegate -> (parent as? KtElement)?.getOrBuildFir(resolutionFacade)
         else -> when (val fir = getOrBuildFir(resolutionFacade)) {
             is FirProperty if this is KtDestructuringDeclarationEntry -> fir.initializer
             else -> fir
         }
+		log.debug("<<< Exiting getOrBuildFirWithAdjustments()")
     }
 
     private fun resolveSymbol(psi: KtElement): KaSymbolResolutionAttempt? = when (psi) {
+		log.debug(">>> Entering resolveSymbol(psi={})", psi)
         is KDocName -> resolveKDocName(psi)
         is KtNameReferenceExpression if psi.parent is KtValueArgumentName -> {
             getSymbolsByNameArgumentExpression(psi, analysisSession, firSymbolBuilder).ifNotEmpty(::KaBaseSymbolResolutionSuccess)
+			log.debug(">>> Entering resolveKDocName(psi={})", psi)
+			log.debug("resolveKDocName(psi={}): analysisSession → {}", psi, analysisSession)
+			log.debug("resolveKDocName(psi={}): contextElement → {}", psi, contextElement)
+			log.debug("<<< Exiting resolveKDocName(psi={})", psi)
         }
 
         else -> psi.getOrBuildFirWithAdjustments()?.toKaSymbolResolutionAttempt(psi)
+		log.debug("<<< Exiting resolveSymbol(psi={})", psi)
     }
 
     private fun resolveKDocName(psi: KDocName): KaSymbolResolutionAttempt? {
+		log.debug(">>> Entering resolveKDocName(psi={})", psi)
         val fullFqName = generateSequence(psi) { it.parent as? KDocName }.last().getQualifiedNameAsFqName()
         val selectedFqName = psi.getQualifiedNameAsFqName()
         val containedTagSectionIfSubject = psi.getTagIfSubject()?.knownTag
@@ -295,6 +320,7 @@ internal class KaFirResolver(
         )
 
         if (symbols.isEmpty()) return null
+		log.debug("<<< Exiting resolveKDocName(psi={})", psi)
         return KaBaseSymbolResolutionSuccess(backingSymbols = symbols.toList())
     }
 
@@ -316,9 +342,12 @@ internal class KaFirResolver(
         is FirPackageDirective if psi is KtSimpleNameExpression -> toKaSymbolResolutionAttempt(psi)
         is FirResolvedImport if psi is KtSimpleNameExpression -> toKaSymbolResolutionAttempt(psi)
         else -> null
+		log.debug(">>> Entering toKaSymbolResolutionAttempt(psi={})", psi)
+		log.debug("<<< Exiting toKaSymbolResolutionAttempt(psi={})", psi)
     }
 
     override fun performCallResolution(psi: KtElement): KaCallResolutionAttempt? = wrapError(psi) {
+		log.debug(">>> Entering performCallResolution(psi={})", psi)
         analysisSession.cacheStorage.resolveCallCache.value.getOrPut(psi) {
             val attempts = resolveCall(
                 psi,
@@ -343,12 +372,17 @@ internal class KaFirResolver(
                     )
                 }
             )
+			log.debug("performCallResolution(psi={}): onError → {}", psi, onError)
+			log.debug("performCallResolution(psi={}): diagnosticHolder → {}", psi, diagnosticHolder)
+			log.debug("performCallResolution(psi={}): onSuccess → {}", psi, onSuccess)
 
             attempts.singleOrNull()
         }
+		log.debug("<<< Exiting performCallResolution(psi={})", psi)
     }
 
     override fun performCallCandidatesCollection(psi: KtElement): List<KaCallCandidate> = wrapError(psi) {
+		log.debug(">>> Entering performCallCandidatesCollection(psi={})", psi)
         resolveCall(
             psi,
             onError = { _, _ -> emptyList() },
@@ -360,6 +394,9 @@ internal class KaFirResolver(
                 )
             }
         )
+		log.debug("performCallCandidatesCollection(psi={}): onError → {}", psi, onError)
+		log.debug("performCallCandidatesCollection(psi={}): onSuccess → {}", psi, onSuccess)
+		log.debug("<<< Exiting performCallCandidatesCollection(psi={})", psi)
     }
 
     private fun FirResolvable.toKaSymbolResolutionAttempt(psi: KtElement): KaSymbolResolutionAttempt? {
@@ -439,10 +476,12 @@ internal class KaFirResolver(
      * @see getContainingCallExpressionForCalleeExpression
      */
     private fun invokeFunctionReceiver(psi: KtNameReferenceExpression): KaSymbolResolutionAttempt? {
+		log.debug(">>> Entering invokeFunctionReceiver(psi={})", psi)
         val callExpression = psi.getContainingCallExpressionForCalleeExpression() ?: return null
         val implicitInvokeCall = callExpression.getOrBuildFir(analysisSession.resolutionFacade)
             ?.unwrapSafeCall() as? FirImplicitInvokeCall
 
+		log.debug("<<< Exiting invokeFunctionReceiver(psi={})", psi)
         return implicitInvokeCall?.explicitReceiver?.toKaSymbolResolutionAttempt(psi)
     }
 
@@ -479,7 +518,9 @@ internal class KaFirResolver(
     }
 
     private fun FirResolvedTypeRef.toKaSymbolResolutionAttemptForFunctionType(): KaSymbolResolutionAttempt? {
+		log.debug(">>> Entering toKaSymbolResolutionAttemptForFunctionType()")
         val symbol = toTargetSymbol(analysisSession.firSession, firSymbolBuilder) ?: return null
+		log.debug("<<< Exiting toKaSymbolResolutionAttemptForFunctionType()")
         return KaBaseSymbolResolutionSuccess(backingSymbol = symbol)
     }
 
@@ -516,12 +557,16 @@ internal class KaFirResolver(
     }
 
     private fun FirDiagnosticHolder.toKaSymbolResolutionError(): KaSymbolResolutionError {
+		log.debug(">>> Entering toKaSymbolResolutionError()")
         val candidates = if (this is FirNamedReference) {
             getCandidateSymbols()
         } else {
             diagnostic.getCandidateSymbols()
         }
 
+		log.debug("toKaSymbolResolutionError(): backingCandidateSymbols → {}", backingCandidateSymbols)
+		log.debug("toKaSymbolResolutionError(): backingDiagnostic → {}", backingDiagnostic)
+		log.debug("<<< Exiting toKaSymbolResolutionError()")
         return KaBaseSymbolResolutionError(
             backingDiagnostic = createKaDiagnostic(),
             backingCandidateSymbols = candidates.map(firSymbolBuilder::buildSymbol),
@@ -592,6 +637,7 @@ internal class KaFirResolver(
                 )
             }
         }
+		log.debug("<<< Exiting resolveCall(psi={},onError={},onSuccess={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={})", psi, onError, onSuccess, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall)
     }
 
     private val stringPlusSymbol by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -601,6 +647,17 @@ internal class KaFirResolver(
     private fun FirElement.toKaResolutionAttempt(
         psi: KtElement,
         resolveCalleeExpressionOfFunctionCall: Boolean,
+		log.debug(">>> Entering toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={})", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): backingType → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, backingType)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): backingArgumentMapping → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, backingArgumentMapping)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): expression → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, expression)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): isSafeNavigation → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, isSafeNavigation)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): backingSignature → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, backingSignature)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): backingCall → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, backingCall)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): backingPartiallyAppliedSymbol → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, backingPartiallyAppliedSymbol)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): backingTypeArgumentsMapping → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, backingTypeArgumentsMapping)
+		log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): contextArguments → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, contextArguments)
+		log.debug("<<< Exiting toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={})", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall)
         resolveFragmentOfCall: Boolean,
     ): KaCallResolutionAttempt? {
         // FIR does not have an intermediate symbol of String.plus() function call in case of folded string literals.
@@ -613,6 +670,8 @@ internal class KaFirResolver(
             val leftArg = psi.left ?: return null
             val rightArg = psi.right ?: return null
             val signature = stringPlusSymbol?.toKaSignature() ?: return null
+			log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): dispatchReceiver → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, dispatchReceiver)
+			log.debug("toKaResolutionAttempt(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={}): extensionReceiver → {}", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall, extensionReceiver)
             return KaBaseCallResolutionSuccess(
                 backingCall = KaBaseSimpleFunctionCall(
                     backingPartiallyAppliedSymbol = KaBasePartiallyAppliedSymbol(
@@ -654,6 +713,8 @@ internal class KaFirResolver(
                 // }
                 // ```
                 val psiToResolve = (psi as? KtCallExpression)?.calleeExpression ?: psi
+				log.debug(">>> Entering handleMissedConstructorCall(fir={},psi={})", fir, psi)
+				log.debug("<<< Exiting handleMissedConstructorCall(fir={},psi={})", fir, psi)
                 return explicitReceiver?.toKaResolutionAttempt(
                     psiToResolve,
                     resolveCalleeExpressionOfFunctionCall = false,
@@ -672,6 +733,9 @@ internal class KaFirResolver(
             calleeReference = calleeReference,
             resolveFragmentOfCall = resolveFragmentOfCall,
         )
+		log.debug("transformErrorReference(call={},calleeReference={}): diagnosticHolder → {}", call, calleeReference, diagnosticHolder)
+		log.debug("transformErrorReference(call={},calleeReference={}): psi → {}", call, calleeReference, psi)
+		log.debug("transformErrorReference(call={},calleeReference={}): resolveFragmentOfCall → {}", call, calleeReference, resolveFragmentOfCall)
 
         return when (this) {
             // FIR does not resolve to a symbol for equality calls.
@@ -711,6 +775,7 @@ internal class KaFirResolver(
                     )
 
                     else -> null
+					log.debug("<<< Exiting transformErrorReference(call={},calleeReference={})", call, calleeReference)
                 }
 
                 is FirErrorNamedReference -> transformErrorReference(this, calleeReference)
@@ -753,11 +818,14 @@ internal class KaFirResolver(
      * used as its receiver.
      */
     private fun FirSafeCallExpression.unwrapSelector(): FirElement {
+		log.debug(">>> Entering unwrapSelector()")
         fun FirElement.findNestedQualifiedAccess(): FirQualifiedAccessExpression? = when (this) {
+			log.debug(">>> Entering findNestedQualifiedAccess()")
             is FirSmartCastExpression -> originalExpression.findNestedQualifiedAccess()
             is FirImplicitInvokeCall -> this
             is FirQualifiedAccessExpression -> explicitReceiver?.findNestedQualifiedAccess() ?: this
             else -> null
+			log.debug("<<< Exiting findNestedQualifiedAccess()")
         }
 
         return selector.findNestedQualifiedAccess() ?: selector
@@ -809,6 +877,8 @@ internal class KaFirResolver(
     }
 
     private fun inapplicableCandidateDiagnostic(): KaDiagnostic {
+		log.debug(">>> Entering inapplicableCandidateDiagnostic()")
+		log.debug("<<< Exiting inapplicableCandidateDiagnostic()")
         return KaNonBoundToPsiErrorDiagnostic(factoryName = FirErrors.OTHER_ERROR.name, "Inapplicable candidate", token)
     }
 
@@ -822,11 +892,13 @@ internal class KaFirResolver(
      * resolve to the desired FIR element.
      */
     private fun KtElement.getContainingCallExpressionForCalleeExpression(): KtCallExpression? {
+		log.debug(">>> Entering getContainingCallExpressionForCalleeExpression()")
         if (this !is KtExpression) return null
         val calleeExpression = deparenthesize(this) ?: return null
         if (calleeExpression is KtCallExpression) return null
         val callExpression = parentOfType<KtCallExpression>() ?: return null
         if (deparenthesize(callExpression.calleeExpression) != calleeExpression) return null
+		log.debug("<<< Exiting getContainingCallExpressionForCalleeExpression()")
         return callExpression
     }
 
@@ -835,9 +907,11 @@ internal class KaFirResolver(
      * This way, the corresponding FIR element is the [FirFunctionCall], etc.
      */
     private fun KtElement.getContainingCallableReferenceExpressionForCalleeExpression(): KtCallableReferenceExpression? {
+		log.debug(">>> Entering getContainingCallableReferenceExpressionForCalleeExpression()")
         if (this !is KtSimpleNameExpression) return null
 
         val callableReferenceExpression = parent as? KtCallableReferenceExpression ?: return null
+		log.debug("<<< Exiting getContainingCallableReferenceExpressionForCalleeExpression()")
         return callableReferenceExpression.takeIf { it.callableReference == this }
     }
 
@@ -849,6 +923,7 @@ internal class KaFirResolver(
      * expression so that the FIR element corresponding to the LHS is used directly.
      */
     private fun KtElement.getContainingBinaryExpressionForIncompleteLhs(): KtBinaryExpression? {
+		log.debug(">>> Entering getContainingBinaryExpressionForIncompleteLhs()")
         if (this !is KtExpression) return null
         val lhs = deparenthesize(this)
         val binaryExpression = parentOfType<KtBinaryExpression>() ?: return null
@@ -863,6 +938,7 @@ internal class KaFirResolver(
                 return null
             }
         }
+		log.debug("<<< Exiting getContainingBinaryExpressionForIncompleteLhs()")
         return binaryExpression
     }
 
@@ -871,12 +947,14 @@ internal class KaFirResolver(
      * if the input PSI is `i`, we instead resolve `i++` and extract the read part of this access for `i`.
      */
     private fun KtElement.getContainingUnaryIncOrDecExpression(): KtUnaryExpression? {
+		log.debug(">>> Entering getContainingUnaryIncOrDecExpression()")
         if (this !is KtExpression) return null
         val baseExpression = deparenthesize(this)
         val unaryExpression = parentOfType<KtUnaryExpression>() ?: return null
         if (deparenthesize(unaryExpression.baseExpression) != baseExpression ||
             unaryExpression.operationToken !in KtTokens.INCREMENT_AND_DECREMENT
         ) return null
+		log.debug("<<< Exiting getContainingUnaryIncOrDecExpression()")
         return unaryExpression
     }
 
@@ -885,8 +963,10 @@ internal class KaFirResolver(
      * the corresponding FIR element is the [FirFunctionCall] or [FirPropertyAccessExpression], etc.
      */
     private fun KtElement.getContainingDotQualifiedExpressionForSelectorExpression(): KtQualifiedExpression? {
+		log.debug(">>> Entering getContainingDotQualifiedExpressionForSelectorExpression()")
         val parent = parent
         if (parent is KtQualifiedExpression && parent.selectorExpression == this) return parent
+		log.debug("<<< Exiting getContainingDotQualifiedExpressionForSelectorExpression()")
         return null
     }
 
@@ -895,6 +975,8 @@ internal class KaFirResolver(
      * This way the corresponding FIR element is the [FirDelegatedConstructorCall] instead of the reference
      */
     private fun KtElement.getConstructorDelegationCallForDelegationReferenceExpression(): KtConstructorDelegationCall? {
+		log.debug(">>> Entering getConstructorDelegationCallForDelegationReferenceExpression()")
+		log.debug("<<< Exiting getConstructorDelegationCallForDelegationReferenceExpression()")
         return takeIf { it is KtConstructorDelegationReferenceExpression }?.parent as? KtConstructorDelegationCall
     }
 
@@ -922,6 +1004,7 @@ internal class KaFirResolver(
      * The same is applicable for [KtAnnotationEntry].
      */
     private fun KtElement.getConstructorCallForNameReferenceExpression(): KtConstructorCalleeExpression? {
+		log.debug(">>> Entering getConstructorCallForNameReferenceExpression()")
         if (this !is KtNameReferenceExpression) {
             return null
         }
@@ -931,6 +1014,7 @@ internal class KaFirResolver(
         // We could consider only one level of KtUserType since only in this case it is basically a "constructor callee".
         // Otherwise, it is just a part of the qulified name
         val typeReference = userType.parent as? KtTypeReference ?: return null
+		log.debug("<<< Exiting getConstructorCallForNameReferenceExpression()")
         return typeReference.parent as? KtConstructorCalleeExpression
     }
 
@@ -938,6 +1022,7 @@ internal class KaFirResolver(
         psi: KtElement,
         fir: FirResolvable,
         candidate: Candidate?,
+		log.debug("<<< Exiting createKaCall(psi={},fir={},candidate={},resolveFragmentOfCall={})", psi, fir, candidate, resolveFragmentOfCall)
         resolveFragmentOfCall: Boolean,
     ): KaSingleOrMultiCall? = createKaCallResolutionAttempt(
         psi = psi,
@@ -946,8 +1031,10 @@ internal class KaFirResolver(
         candidate = candidate,
         resolveFragmentOfCall = resolveFragmentOfCall,
     )?.successfulCall
+	log.debug("createKaCall(psi={},fir={},candidate={},resolveFragmentOfCall={}): calleeReference → {}", psi, fir, candidate, resolveFragmentOfCall, calleeReference)
 
     private fun Candidate.toFirTypeArgumentsMapping(symbol: FirCallableSymbol<*>): Map<FirTypeParameterSymbol, ConeKotlinType> {
+		log.debug(">>> Entering toFirTypeArgumentsMapping(symbol={})", symbol)
         val typeParameters = symbol.typeParameterSymbols.ifEmpty { return emptyMap() }
 
         // Maps a type parameter `A` into a type variable `TypeVariable(A)` type
@@ -970,6 +1057,7 @@ internal class KaFirResolver(
                 val resultingType = systemSubstitutor.substituteOrNull(typeVariable) ?: continue
                 put(parameterSymbol, resultingType)
             }
+		log.debug("<<< Exiting toFirTypeArgumentsMapping(symbol={})", symbol)
         }
     }
 
@@ -984,6 +1072,7 @@ internal class KaFirResolver(
         calleeReference: FirReference?,
         candidate: Candidate?,
     ): TypeArgumentsMappingResult? {
+		log.debug(">>> Entering computeTypeArgumentsMapping(fir={},calleeReference={},candidate={})", fir, calleeReference, candidate)
         val targetSymbol = candidate?.symbol
             ?.takeUnless { it.origin is FirDeclarationOrigin.Synthetic.FakeFunction }
             ?: calleeReference?.toResolvedBaseSymbol()
@@ -1000,6 +1089,7 @@ internal class KaFirResolver(
         }
 
         val typeArgumentsMapping = firTypeArgumentsMapping.asKaTypeParametersMapping()
+		log.debug("<<< Exiting computeTypeArgumentsMapping(fir={},calleeReference={},candidate={})", fir, calleeReference, candidate)
         return TypeArgumentsMappingResult(targetSymbol, firTypeArgumentsMapping, typeArgumentsMapping)
     }
 
@@ -1023,6 +1113,8 @@ internal class KaFirResolver(
         }
 
         val mappingResult = computeTypeArgumentsMapping(fir, calleeReference, candidate) ?: return null
+		log.debug("createKaCallResolutionAttempt(psi={},fir={},calleeReference={},candidate={},resolveFragmentOfCall={}): typeArgumentsMapping → {}", psi, fir, calleeReference, candidate, resolveFragmentOfCall, typeArgumentsMapping)
+		log.debug("<<< Exiting createKaCallResolutionAttempt(psi={},fir={},calleeReference={},candidate={},resolveFragmentOfCall={})", psi, fir, calleeReference, candidate, resolveFragmentOfCall)
         return handleCompoundAccessCall(
             psi = psi,
             fir = fir,
@@ -1088,6 +1180,7 @@ internal class KaFirResolver(
                 backingArgumentMapping = argumentMapping,
                 backingTypeArgumentsMapping = typeArgumentsMapping,
             )
+			log.debug("<<< Exiting buildFunctionCall(partiallyAppliedSymbol={},argumentMapping=<redacted>,typeArgumentsMapping=<redacted>)", partiallyAppliedSymbol)
         }
 
         fun createKtPartiallyAppliedSymbolForImplicitInvoke(
@@ -1191,6 +1284,7 @@ internal class KaFirResolver(
                 (fir as? FirFunctionCall)?.arguments?.take(argumentsContextParameterCount).orEmpty()
             }
 
+			log.debug("<<< Exiting createKtPartiallyAppliedSymbolForImplicitInvoke(dispatchReceiver={},extensionReceiver={},explicitReceiverKind={},contextArguments={})", dispatchReceiver, extensionReceiver, explicitReceiverKind, contextArguments)
             return KaBasePartiallyAppliedSymbol(
                 backingSignature = signature,
                 dispatchReceiver = dispatchReceiverValue,
@@ -1342,6 +1436,7 @@ internal class KaFirResolver(
 
             else -> null
         }
+		log.debug("<<< Exiting buildKaCall(psi={},fir={},calleeReference={},candidate={},mappingResult=<redacted>)", psi, fir, calleeReference, candidate)
     }
 
     /**
@@ -1353,10 +1448,12 @@ internal class KaFirResolver(
         accessExpression: KtExpression?,
         callProvider: (KtElement, FirFunctionCall, KtArrayAccessExpression) -> KaCallResolutionAttempt?,
     ): KaCallResolutionAttempt? {
+		log.debug(">>> Entering createKaCallForArrayAccessConvention(psi={},fir={},accessExpression={},callProvider={})", psi, fir, accessExpression, callProvider)
         if (fir !is FirFunctionCall || fir.calleeReference.name != OperatorNameConventions.SET || accessExpression !is KtArrayAccessExpression) {
             return null
         }
 
+		log.debug("<<< Exiting createKaCallForArrayAccessConvention(psi={},fir={},accessExpression={},callProvider={})", psi, fir, accessExpression, callProvider)
         return callProvider(psi, fir, accessExpression)
     }
 
@@ -1372,6 +1469,7 @@ internal class KaFirResolver(
         compoundOperationProvider: (KaFunctionCall<KaNamedFunctionSymbol>) -> KaCompoundOperation,
         rhsExpression: KtExpression?,
     ): KaCallResolutionAttempt? {
+		log.debug(">>> Entering createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={})", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression)
         if (fir !is FirVariableAssignment || accessExpression !is KtQualifiedExpression && accessExpression !is KtNameReferenceExpression) {
             return null
         }
@@ -1383,6 +1481,9 @@ internal class KaFirResolver(
             backingKind = KaBaseVariableReadAccess,
             backingIsContextSensitive = fir.calleeReference?.isContextSensitive == true,
         )
+		log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): backingPartiallyAppliedSymbol → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, backingPartiallyAppliedSymbol)
+		log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): backingTypeArgumentsMapping → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, backingTypeArgumentsMapping)
+		log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): backingKind → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, backingKind)
 
         if (resolveFragmentOfCall) {
             return KaBaseCallResolutionSuccess(backingCall = variableAccessCall)
@@ -1399,6 +1500,7 @@ internal class KaFirResolver(
 
         if (operationError != null) {
             operationAttempt = operationError
+			log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): operationAttempt → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, operationAttempt)
             compoundOperation = null
         } else {
             val operationCall = buildOperationCallForCompoundVariableAccess(firOperationCall, accessExpression, rhsExpression)
@@ -1408,10 +1510,14 @@ internal class KaFirResolver(
         }
 
         val variableAttempt = KaBaseCallResolutionSuccess(backingCall = variableAccessCall)
+		log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): backingOperationCallAttempt → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, backingOperationCallAttempt)
+		log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): backingVariableCallAttempt → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, backingVariableCallAttempt)
+		log.debug("createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={}): backingCompoundOperation → {}", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression, backingCompoundOperation)
         return KaBaseCompoundVariableAccessCallResolutionAttempt(
             backingCompoundOperation = compoundOperation,
             backingVariableCallAttempt = variableAttempt,
             backingOperationCallAttempt = operationAttempt,
+		log.debug("<<< Exiting createKaCallForVariableAccessConvention(psi={},fir={},accessExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,compoundOperationProvider={},rhsExpression={})", psi, fir, accessExpression, resolveFragmentOfCall, compoundOperationProvider, rhsExpression)
         )
     }
 
@@ -1423,6 +1529,7 @@ internal class KaFirResolver(
         resolveFragmentOfCall: Boolean,
         typeArgumentsMapping: Map<KaTypeParameterSymbol, KaType>,
         callProvider: (KtElement, FirFunctionCall, KtArrayAccessExpression) -> KaCallResolutionAttempt?,
+		log.debug("<<< Exiting createKaCallForCompoundAccessConvention(psi={},fir={},accessExpression={},rhsExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,callProvider={},compoundOperationProvider={})", psi, fir, accessExpression, rhsExpression, resolveFragmentOfCall, callProvider, compoundOperationProvider)
         compoundOperationProvider: (KaFunctionCall<KaNamedFunctionSymbol>) -> KaCompoundOperation,
     ): KaCallResolutionAttempt? = createKaCallForArrayAccessConvention(
         psi = psi,
@@ -1438,6 +1545,7 @@ internal class KaFirResolver(
         typeArgumentsMapping = typeArgumentsMapping,
         compoundOperationProvider = compoundOperationProvider,
     )
+	log.debug("<<< Exiting createKaCallForCompoundAccessConvention(psi={},fir={},accessExpression={},rhsExpression={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>,callProvider={},compoundOperationProvider={})", psi, fir, accessExpression, rhsExpression, resolveFragmentOfCall, callProvider, compoundOperationProvider)
 
     private fun transformErrorReference(
         psi: KtElement,
@@ -1450,6 +1558,8 @@ internal class KaFirResolver(
         val kaDiagnostic = diagnosticHolder.createKaDiagnostic()
 
         if (diagnostic is ConeHiddenCandidateError) {
+			log.debug(">>> Entering createKaDiagnostic()")
+			log.debug("<<< Exiting createKaDiagnostic()")
             return KaBaseCallResolutionError(
                 backedDiagnostic = kaDiagnostic,
                 backingCandidateCalls = emptyList(),
@@ -1491,12 +1601,15 @@ internal class KaFirResolver(
     }
 
     private fun FirExpression.asFunctionOperatorCall(
+		log.debug(">>> Entering asFunctionOperatorCall(expectedSourceKind={})", expectedSourceKind)
+		log.debug("<<< Exiting asFunctionOperatorCall(expectedSourceKind={})", expectedSourceKind)
         expectedSourceKind: KtFakeSourceElementKind,
     ): FirFunctionCall? = (this as? FirFunctionCall)?.takeIf {
         it.origin == FirFunctionCallOrigin.Operator && it.source?.kind == expectedSourceKind
     }
 
     private fun resolveForLoopCall(firLoop: FirWhileLoop, psi: KtForExpression): KaCallResolutionAttempt? {
+		log.debug(">>> Entering resolveForLoopCall(firLoop={},psi={})", firLoop, psi)
         val firHasNextCall = firLoop.condition.asFunctionOperatorCall(KtFakeSourceElementKind.DesugaredForLoop) ?: return null
 
         val iteratorPropertyAccess = firHasNextCall.explicitReceiver as? FirQualifiedAccessExpression ?: return null
@@ -1519,6 +1632,10 @@ internal class KaFirResolver(
         val hasNextAttempt = resolveSingleSubCall(firHasNextCall, psi)
         val nextAttempt = resolveSingleSubCall(firNextCall, psi)
 
+		log.debug("resolveForLoopCall(firLoop={},psi={}): backingIteratorCallAttempt → {}", firLoop, psi, backingIteratorCallAttempt)
+		log.debug("resolveForLoopCall(firLoop={},psi={}): backingHasNextCallAttempt → {}", firLoop, psi, backingHasNextCallAttempt)
+		log.debug("resolveForLoopCall(firLoop={},psi={}): backingNextCallAttempt → {}", firLoop, psi, backingNextCallAttempt)
+		log.debug("<<< Exiting resolveForLoopCall(firLoop={},psi={})", firLoop, psi)
         return KaBaseForLoopCallResolutionAttempt(
             backingIteratorCallAttempt = iteratorAttempt,
             backingHasNextCallAttempt = hasNextAttempt,
@@ -1528,6 +1645,7 @@ internal class KaFirResolver(
 
     private fun resolveDelegatedPropertyCall(firProperty: FirProperty, psi: KtPropertyDelegate): KaCallResolutionAttempt? {
         if (firProperty.delegate == null) return null
+		log.debug(">>> Entering resolveDelegatedPropertyCall(firProperty={},psi={})", firProperty, psi)
 
         val firGetValueCall = (firProperty.getter?.body?.statements?.singleOrNull() as? FirReturnExpression)
             ?.result
@@ -1547,6 +1665,10 @@ internal class KaFirResolver(
         val setterAttempt = firSetValueCall?.let { resolveSingleSubCall(it, psi) }
         val provideDelegateAttempt = firProvideDelegateCall?.let { resolveSingleSubCall(it, psi) }
 
+		log.debug("resolveDelegatedPropertyCall(firProperty={},psi={}): backingValueSetterCallAttempt → {}", firProperty, psi, backingValueSetterCallAttempt)
+		log.debug("resolveDelegatedPropertyCall(firProperty={},psi={}): backingProvideDelegateCallAttempt → {}", firProperty, psi, backingProvideDelegateCallAttempt)
+		log.debug("resolveDelegatedPropertyCall(firProperty={},psi={}): backingValueGetterCallAttempt → {}", firProperty, psi, backingValueGetterCallAttempt)
+		log.debug("<<< Exiting resolveDelegatedPropertyCall(firProperty={},psi={})", firProperty, psi)
         return KaBaseDelegatedPropertyCallResolutionAttempt(
             backingValueGetterCallAttempt = getterAttempt,
             backingValueSetterCallAttempt = setterAttempt,
@@ -1567,6 +1689,7 @@ internal class KaFirResolver(
         )
 
         else -> null
+		log.debug("<<< Exiting findErrorCall(call={},psi={})", call, psi)
     }
 
     /**
@@ -1574,8 +1697,14 @@ internal class KaFirResolver(
      * If the call has an error, returns [KaCallResolutionError]; otherwise builds a [KaCallResolutionSuccess].
      */
     private fun resolveSingleSubCall(call: FirFunctionCall, psi: KtElement): KaSingleCallResolutionAttempt {
+		log.debug(">>> Entering resolveSingleSubCall(call={},psi={})", call, psi)
         findErrorCall(call, psi)?.let { return it }
 
+			log.debug("resolveSingleSubCall(call={},psi={}): factoryName → {}", call, psi, factoryName)
+			log.debug("resolveSingleSubCall(call={},psi={}): defaultMessage → {}", call, psi, defaultMessage)
+			log.warn("resolveSingleSubCall(call={},psi={}): token → {}", call, psi, token)
+			log.debug("resolveSingleSubCall(call={},psi={}): backingCandidateCalls → {}", call, psi, backingCandidateCalls)
+			log.debug("resolveSingleSubCall(call={},psi={}): backedDiagnostic → {}", call, psi, backedDiagnostic)
         return when (val kaCall = buildNamedFunctionCall(call)) {
             null -> KaBaseCallResolutionError(
                 backedDiagnostic = KaNonBoundToPsiErrorDiagnostic(
@@ -1588,9 +1717,11 @@ internal class KaFirResolver(
 
             else -> KaBaseCallResolutionSuccess(backingCall = kaCall)
         }
+		log.debug("<<< Exiting resolveSingleSubCall(call={},psi={})", call, psi)
     }
 
     private fun buildNamedFunctionCall(firFunctionCall: FirFunctionCall): KaFunctionCall<KaNamedFunctionSymbol>? {
+		log.debug(">>> Entering buildNamedFunctionCall(firFunctionCall={})", firFunctionCall)
         val functionSymbol = (firFunctionCall.calleeReference as? FirResolvedNamedReference)
             ?.resolvedSymbol as? FirNamedFunctionSymbol ?: return null
 
@@ -1608,8 +1739,16 @@ internal class KaFirResolver(
             extensionReceiver = firFunctionCall.extensionReceiver?.toKaReceiverValue(),
             contextArguments = firFunctionCall.contextArguments.toKaContextParameterValues(),
         )
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): backingSignature → {}", firFunctionCall, backingSignature)
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): dispatchReceiver → {}", firFunctionCall, dispatchReceiver)
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): contextArguments → {}", firFunctionCall, contextArguments)
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): extensionReceiver → {}", firFunctionCall, extensionReceiver)
 
         @Suppress("UNCHECKED_CAST")
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): backingTypeArgumentsMapping → {}", firFunctionCall, backingTypeArgumentsMapping)
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): backingArgumentMapping → {}", firFunctionCall, backingArgumentMapping)
+		log.debug("buildNamedFunctionCall(firFunctionCall={}): backingPartiallyAppliedSymbol → {}", firFunctionCall, backingPartiallyAppliedSymbol)
+		log.debug("<<< Exiting buildNamedFunctionCall(firFunctionCall={})", firFunctionCall)
         return KaBaseSimpleFunctionCall(
             backingPartiallyAppliedSymbol = partiallyAppliedSymbol,
             backingArgumentMapping = emptyMap(),
@@ -1675,12 +1814,21 @@ internal class KaFirResolver(
                             resolveFragmentOfCall = resolveFragmentOfCall,
                             compoundOperationProvider = { KaBaseCompoundUnaryOperation(it, incOrDecOperationKind, precedence) },
                         )
+						log.debug(">>> Entering createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={})", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider)
+						log.debug("createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={}): backingTypeArgumentsMapping → {}", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider, backingTypeArgumentsMapping)
+						log.debug("createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={}): backingArgumentMapping → {}", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider, backingArgumentMapping)
+						log.debug("createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={}): backingPartiallyAppliedSymbol → {}", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider, backingPartiallyAppliedSymbol)
+						log.debug("createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={}): operationAttempt → {}", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider, operationAttempt)
+						log.debug("createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={}): compoundOperation → {}", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider, compoundOperation)
+						log.debug("<<< Exiting createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={})", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider)
+						log.debug("createCompoundArrayAccessCall(psi={},firCall={},lhsArrayAccessExpression={},rhsExpression={},resolveFragmentOfCall={},compoundOperationProvider={}): backingGetterCallAttempt → {}", psi, firCall, lhsArrayAccessExpression, rhsExpression, resolveFragmentOfCall, compoundOperationProvider, backingGetterCallAttempt)
                     },
                     compoundOperationProvider = { KaBaseCompoundUnaryOperation(it, incOrDecOperationKind, precedence) },
                 )
             }
             else -> null
         }
+		log.debug("<<< Exiting handleCompoundAccessCall(psi={},fir={},resolveFragmentOfCall={},typeArgumentsMapping=<redacted>)", psi, fir, resolveFragmentOfCall)
     }
 
     private fun createCompoundArrayAccessCall(
@@ -1794,8 +1942,10 @@ internal class KaFirResolver(
     private fun getInitializerOfReferencedLocalVariable(variableReference: FirExpression): FirFunctionCall? {
         return variableReference.toReference(resolutionFacade.useSiteFirSession)
             ?.toResolvedVariableSymbol()
+			log.debug(">>> Entering getInitializerOfReferencedLocalVariable(variableReference={})", variableReference)
             ?.fir
             ?.initializer as? FirFunctionCall
+			log.debug("<<< Exiting getInitializerOfReferencedLocalVariable(variableReference={})", variableReference)
     }
 
     private fun buildOperationCallForCompoundVariableAccess(
@@ -1818,14 +1968,19 @@ internal class KaFirResolver(
         )
 
         @Suppress("UNCHECKED_CAST")
+		log.debug("<<< Exiting buildOperationCallForCompoundVariableAccess(firOperationCall={},leftOperandPsi={},rightOperandPsi={})", firOperationCall, leftOperandPsi, rightOperandPsi)
         return functionCall as KaFunctionCall<KaNamedFunctionSymbol>
     }
 
     private fun FirVariableAssignment.toPartiallyAppliedSymbol(): KaPartiallyAppliedVariableSymbol<KaVariableSymbol>? {
+		log.debug(">>> Entering toPartiallyAppliedSymbol()")
         val variableRef = calleeReference as? FirResolvedNamedReference ?: return null
         val variableSymbol = variableRef.resolvedSymbol as? FirVariableSymbol<*> ?: return null
         val substitutor = unwrapLValue()?.createConeSubstitutorFromTypeArguments(rootModuleSession) ?: return null
         val kaSignature = variableSymbol.toKaSignature()
+		log.debug("toPartiallyAppliedSymbol(): backingSignature → {}", backingSignature)
+		log.debug("toPartiallyAppliedSymbol(): contextArguments → {}", contextArguments)
+		log.debug("<<< Exiting toPartiallyAppliedSymbol()")
         return KaBasePartiallyAppliedSymbol(
             backingSignature = kaSignature.substitute(substitutor.toKaSubstitutor()),
             dispatchReceiver = dispatchReceiver?.toKaReceiverValue(),
@@ -1888,6 +2043,8 @@ internal class KaFirResolver(
     }
 
     private fun FirExpression.toKaReceiverValue(): KaReceiverValue? {
+		log.debug(">>> Entering toKaReceiverValue()")
+		log.debug("<<< Exiting toKaReceiverValue()")
         return when (this) {
             is FirSmartCastExpression -> {
                 val result = originalExpression.toKaReceiverValue()
@@ -1908,6 +2065,8 @@ internal class KaFirResolver(
                         message = "Unexpected ${FirThisOwnerSymbol::class.simpleName}: ${firSymbol::class.simpleName}",
                         fir = firSymbol.fir
                     )
+					log.debug("toKaReceiverValue(): fir → {}", fir)
+					log.debug("toKaReceiverValue(): message → {}", message)
 
                     null -> return null
                 }
@@ -1946,6 +2105,8 @@ internal class KaFirResolver(
         firSymbolBuilder.functionBuilder.buildNamedFunctionSignature(this)
 
     private fun FirVariableSymbol<*>.toKaSignature(): KaVariableSignature<KaVariableSymbol> =
+		log.debug(">>> Entering toKaSignature()")
+		log.debug("<<< Exiting toKaSignature()")
         firSymbolBuilder.variableBuilder.buildVariableLikeSignature(this)
 
     private fun FirQualifiedAccessExpression.toFirTypeArgumentsMapping(symbol: FirCallableSymbol<*>): Map<FirTypeParameterSymbol, ConeKotlinType> {
@@ -2000,8 +2161,10 @@ internal class KaFirResolver(
     }
 
     private fun FirCollectionLiteral.toTypeArgumentsMapping(symbol: KaDeclarationSymbol): Map<KaTypeParameterSymbol, KaType> {
+		log.debug(">>> Entering toTypeArgumentsMapping(symbol={})", symbol)
         val elementType = resolvedType.arrayElementType()?.asKaType() ?: return emptyMap()
         val typeParameter = symbol.typeParameters.singleOrNull() ?: return emptyMap()
+		log.debug("<<< Exiting toTypeArgumentsMapping(symbol={})", symbol)
         return mapOf(typeParameter to elementType)
     }
 
@@ -2009,6 +2172,8 @@ internal class KaFirResolver(
     private fun FirElement.collectCallCandidates(
         psi: KtElement,
         resolveCalleeExpressionOfFunctionCall: Boolean,
+		log.debug(">>> Entering collectCallCandidates(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={})", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall)
+		log.debug("<<< Exiting collectCallCandidates(psi={},resolveCalleeExpressionOfFunctionCall={},resolveFragmentOfCall={})", psi, resolveCalleeExpressionOfFunctionCall, resolveFragmentOfCall)
         resolveFragmentOfCall: Boolean,
     ): List<KaCallCandidate> {
         if (resolveCalleeExpressionOfFunctionCall && this is FirImplicitInvokeCall) {
@@ -2048,6 +2213,11 @@ internal class KaFirResolver(
     }
 
     private fun FirResolvedQualifier.toKaCallCandidates(): List<KaCallCandidate> {
+		log.debug(">>> Entering toKaCallCandidates()")
+		log.debug("toKaCallCandidates(): backingIsInBestCandidates → {}", backingIsInBestCandidates)
+		log.debug("toKaCallCandidates(): backingCandidate → {}", backingCandidate)
+		log.debug("toKaCallCandidates(): backingDiagnostic → {}", backingDiagnostic)
+		log.debug("<<< Exiting toKaCallCandidates()")
         return toKaCalls(findQualifierConstructors()).map {
             KaBaseInapplicableCallCandidate(
                 backingCandidate = it,
@@ -2058,7 +2228,11 @@ internal class KaFirResolver(
     }
 
     private fun FirResolvedQualifier.findQualifierConstructors(): List<FirConstructorSymbol> {
+		log.debug(">>> Entering findQualifierConstructors()")
         val classSymbol = this.qualifierSymbol?.fullyExpandedClass(analysisSession.firSession) ?: return emptyList()
+		log.debug("findQualifierConstructors(): memberRequiredPhase → {}", memberRequiredPhase)
+		log.debug("findQualifierConstructors(): withForcedTypeCalculator → {}", withForcedTypeCalculator)
+		log.debug("<<< Exiting findQualifierConstructors()")
         return classSymbol.unsubstitutedScope(
             analysisSession.firSession,
             analysisSession.getScopeSessionFor(analysisSession.firSession),
@@ -2076,12 +2250,17 @@ internal class KaFirResolver(
     private fun FirResolvedQualifier.toKaCalls(constructors: List<FirConstructorSymbol>): List<KaFunctionCall<*>> =
         constructors.map { constructor ->
             val signature = constructor.toKaSignature()
+			log.debug(">>> Entering toKaCalls(constructors={})", constructors)
             val partiallyAppliedSymbol = KaBasePartiallyAppliedSymbol(
                 backingSignature = signature as KaFunctionSignature<*>,
                 dispatchReceiver = null,
                 extensionReceiver = null,
                 contextArguments = emptyList(),
             )
+			log.debug("toKaCalls(constructors={}): dispatchReceiver → {}", constructors, dispatchReceiver)
+			log.debug("toKaCalls(constructors={}): backingSignature → {}", constructors, backingSignature)
+			log.debug("toKaCalls(constructors={}): contextArguments → {}", constructors, contextArguments)
+			log.debug("toKaCalls(constructors={}): extensionReceiver → {}", constructors, extensionReceiver)
 
             val firTypeArgumentsMapping = toFirTypeArgumentsMapping(constructor)
             val typeArgumentsMapping = firTypeArgumentsMapping.asKaTypeParametersMapping()
@@ -2090,6 +2269,10 @@ internal class KaFirResolver(
                 backingArgumentMapping = emptyMap(),
                 backingTypeArgumentsMapping = typeArgumentsMapping,
             )
+			log.debug("toKaCalls(constructors={}): backingArgumentMapping → {}", constructors, backingArgumentMapping)
+			log.debug("toKaCalls(constructors={}): backingTypeArgumentsMapping → {}", constructors, backingTypeArgumentsMapping)
+			log.debug("toKaCalls(constructors={}): backingPartiallyAppliedSymbol → {}", constructors, backingPartiallyAppliedSymbol)
+			log.debug("<<< Exiting toKaCalls(constructors={})", constructors)
         }
 
     private fun FirQualifiedAccessExpression.collectCallCandidates(
@@ -2160,10 +2343,13 @@ internal class KaFirResolver(
 
     private fun FirDelegatedConstructorCall.collectCallCandidatesForDelegatedConstructorCall(
         psi: KtElement,
+		log.debug(">>> Entering collectCallCandidatesForDelegatedConstructorCall(psi={},resolveFragmentOfCall={})", psi, resolveFragmentOfCall)
+		log.debug("<<< Exiting collectCallCandidatesForDelegatedConstructorCall(psi={},resolveFragmentOfCall={})", psi, resolveFragmentOfCall)
         resolveFragmentOfCall: Boolean,
     ): List<KaCallCandidate> {
         fun findDerivedClass(psi: KtElement): KtClassOrObject? {
             val parent = psi.parent
+			log.debug(">>> Entering findDerivedClass(psi={})", psi)
             return when (psi) {
                 is KtConstructorDelegationCall -> (parent as? KtSecondaryConstructor)?.containingClassOrObject
                 is KtSuperTypeCallEntry -> {
@@ -2174,6 +2360,7 @@ internal class KaFirResolver(
                 is KtEnumEntrySuperclassReferenceExpression -> psi.getReferencedNameElement() as? KtClassOrObject
                 else -> null
             }
+			log.debug("<<< Exiting findDerivedClass(psi={})", psi)
         }
 
         val derivedClass = findDerivedClass(psi)?.resolveToFirSymbolOfTypeSafe<FirClassSymbol<*>>(resolutionFacade) ?: return emptyList()
@@ -2237,6 +2424,7 @@ internal class KaFirResolver(
         val kaDiagnostic = resolvable.source?.let { diagnostic.asKaDiagnostic(it) }
             ?: KaNonBoundToPsiErrorDiagnostic(factoryName = FirErrors.OTHER_ERROR.name, diagnostic.reason, token)
 
+		log.debug("<<< Exiting convertToKaCallCandidate(resolvable={},element={},candidate={},isInBestCandidates={},resolveFragmentOfCall={},isUnwrappedImplicitInvokeCall={})", resolvable, element, candidate, isInBestCandidates, resolveFragmentOfCall, isUnwrappedImplicitInvokeCall)
         return KaBaseInapplicableCallCandidate(
             backingCandidate = call,
             backingIsInBestCandidates = isInBestCandidates,
@@ -2332,12 +2520,14 @@ internal class KaFirResolver(
     }
 
     private fun FirCollectionLiteral.createSubstitutorFromTypeArguments(arrayOfSymbol: KaNamedFunctionSymbol): KaSubstitutor {
+		log.debug(">>> Entering createSubstitutorFromTypeArguments(arrayOfSymbol={})", arrayOfSymbol)
         val firSymbol = arrayOfSymbol.firSymbol
         // No type parameter means this is an arrayOf call of primitives, in which case there is no type arguments
         val typeParameter = firSymbol.fir.typeParameters.singleOrNull() ?: return KaFirEmptySubstitutor(token)
 
         val elementType = resolvedType.arrayElementType() ?: return KaFirEmptySubstitutor(token)
         val coneSubstitutor = substitutorByMap(mapOf(typeParameter.symbol to elementType), rootModuleSession)
+		log.debug("<<< Exiting createSubstitutorFromTypeArguments(arrayOfSymbol={})", arrayOfSymbol)
         return firSymbolBuilder.typeBuilder.buildSubstitutor(coneSubstitutor)
     }
 
@@ -2374,16 +2564,21 @@ internal class KaFirResolver(
     }
 
     private fun FirEqualityOperatorCall.getEqualsSymbol(): FirNamedFunctionSymbol? {
+		log.debug(">>> Entering getEqualsSymbol()")
         var equalsSymbol: FirNamedFunctionSymbol? = null
         processEqualsFunctions(analysisSession.firSession, analysisSession) {
             if (equalsSymbol != null) return@processEqualsFunctions
             equalsSymbol = it
+			log.debug("getEqualsSymbol(): equalsSymbol → {}", equalsSymbol)
         }
 
+		log.debug("<<< Exiting getEqualsSymbol()")
         return equalsSymbol ?: equalsSymbolInAny
     }
 
     private fun FirCall.createArgumentMapping(signatureOfCallee: KaFunctionSignature<*>): Map<KtExpression, KaVariableSignature<KaParameterSymbol>> {
+		log.debug(">>> Entering createArgumentMapping(signatureOfCallee=<redacted>)")
+		log.debug("<<< Exiting createArgumentMapping(signatureOfCallee=<redacted>)")
         return resolvedArgumentMappingIncludingContextArguments?.entries.createArgumentMapping(signatureOfCallee)
     }
 
@@ -2395,8 +2590,10 @@ internal class KaFirResolver(
         val paramSignatureByName = buildMap {
             fun associate(parameters: List<KaVariableSignature<KaParameterSymbol>>) = parameters.forEach { parameter ->
                 // We intentionally use `symbol.name` instead of `name` here, since
+				log.debug(">>> Entering associate(parameters={})", parameters)
                 // the '@ParameterName' does not affect 'FirValueParameter.name'
                 put(parameter.symbol.name, parameter)
+				log.debug("<<< Exiting associate(parameters={})", parameters)
             }
 
             associate(signatureOfCallee.valueParameters)
@@ -2430,6 +2627,8 @@ internal class KaFirResolver(
             )
         }
 
+		log.debug(">>> Entering mapArgumentExpressionToParameter(argumentExpression={},parameterSymbol={},argumentMapping=<redacted>)", argumentExpression, parameterSymbol)
+		log.debug("<<< Exiting mapArgumentExpressionToParameter(argumentExpression={},parameterSymbol={},argumentMapping=<redacted>)", argumentExpression, parameterSymbol)
         return argumentMapping
     }
 
@@ -2450,6 +2649,7 @@ internal class KaFirResolver(
     }
 
     private fun FirExpression.findSourceKtExpressionForCallArgument(): KtExpression? {
+		log.debug(">>> Entering findSourceKtExpressionForCallArgument()")
         // For smart-casted expression, refer to the source of the original expression
         // For spread, named, and lambda arguments, the source is the KtValueArgument.
         // For other arguments (including array indices), the source is the KtExpression.
@@ -2469,9 +2669,14 @@ internal class KaFirResolver(
             is FirBlock -> psi as? KtExpression
             else -> realPsi as? KtExpression
         }?.topParenthesizedParentOrMe()
+		log.debug("<<< Exiting findSourceKtExpressionForCallArgument()")
     }
 
     private inline fun <R> wrapError(element: KtElement, action: () -> R): R = try {
+		log.debug(">>> Entering wrapError(element={},action={})", element, action)
+		log.error("Exception in wrapError(element={},action={}): {}", element, action, e.message, e)
+		log.debug("wrapError(element={},action={}): exception → {}", element, action, exception)
+        log.debug("<<< Exiting wrapError(element={},action={})", element, action)
         action()
     } catch (e: Exception) {
         rethrowExceptionWithDetails(

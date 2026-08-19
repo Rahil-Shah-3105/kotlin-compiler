@@ -11,29 +11,37 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaConstructorSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaPackageSymbol
 import org.jetbrains.kotlin.fir.scopes.impl.FirDefaultStarImportingScope
 import org.jetbrains.kotlin.name.Name
+import org.slf4j.LoggerFactory
 
 internal class KaFirDefaultStarImportingScope(
     firScope: FirDefaultStarImportingScope,
     analysisSession: KaFirSession,
 ) : KaFirBasedScope<FirDefaultStarImportingScope>(firScope, analysisSession.firSymbolBuilder) {
+private val log = LoggerFactory.getLogger(KaFirDefaultStarImportingScope::class.java)
 
     private val firstWrappedScope = KaFirStarImportingScope(firScope.first, analysisSession)
     private val secondWrappedScope = KaFirStarImportingScope(firScope.second, analysisSession)
 
     override fun getPackageSymbols(nameFilter: (Name) -> Boolean): Sequence<KaPackageSymbol> = withValidityAssertion {
+		log.debug(">>> Entering getPackageSymbols(nameFilter={})", nameFilter)
         emptySequence()
+		log.debug("<<< Exiting getPackageSymbols(nameFilter={})", nameFilter)
     }
 
     override val constructors: Sequence<KaConstructorSymbol>
         get() = withValidityAssertion { emptySequence() }
 
     override fun getPossibleCallableNames(): Set<Name> = buildSet {
+		log.debug(">>> Entering getPossibleCallableNames()")
         addAll(firstWrappedScope.getPossibleCallableNames())
         addAll(secondWrappedScope.getPossibleCallableNames())
+		log.debug("<<< Exiting getPossibleCallableNames()")
     }
 
     override fun getPossibleClassifierNames(): Set<Name> = buildSet {
+		log.debug(">>> Entering getPossibleClassifierNames()")
         addAll(firstWrappedScope.getPossibleClassifierNames())
         addAll(secondWrappedScope.getPossibleClassifierNames())
+		log.debug("<<< Exiting getPossibleClassifierNames()")
     }
 }

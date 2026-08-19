@@ -12,13 +12,17 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaDeclarationSymbol
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbolOrigin
 import org.jetbrains.kotlin.fir.deserialization.kdocText
 import org.jetbrains.kotlin.psi.KtNonPublicApi
+import org.slf4j.LoggerFactory
 
 internal class KaFirKDocProvider(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseKDocProvider<KaFirSession>() {
+	private val log = LoggerFactory.getLogger(KaFirKDocProvider::class.java)
     @OptIn(KtNonPublicApi::class)
     override fun findDeserializedKdocText(symbol: KaDeclarationSymbol): String? {
+		log.debug(">>> Entering findDeserializedKdocText(symbol={})", symbol)
         if (symbol.origin != KaSymbolOrigin.LIBRARY) {
+		log.debug("<<< Exiting findDeserializedKdocText(symbol={})", symbol)
             return null
         }
 

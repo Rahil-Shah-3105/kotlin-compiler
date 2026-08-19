@@ -48,9 +48,12 @@ import org.jetbrains.kotlin.psi.psiUtil.*
 import org.jetbrains.kotlin.resolve.ROOT_PREFIX_FOR_IDE_RESOLUTION_MODE
 import org.jetbrains.kotlin.utils.addIfNotNull
 import org.jetbrains.kotlin.utils.addToStdlib.ifNotEmpty
+import org.slf4j.LoggerFactory
 
 internal object FirReferenceResolveHelper {
+	private val log = LoggerFactory.getLogger(FirReferenceResolveHelper::class.java)
     fun FirResolvedTypeRef.toTargetSymbol(session: FirSession, symbolBuilder: KaSymbolByFirBuilder): KaSymbol? {
+		log.debug(">>> Entering toTargetSymbol(session={},symbolBuilder={})", session, symbolBuilder)
         // When you call a method from Java with type arguments, in FIR they are currently represented as flexible types.
         // TODO Consider handling other non-ConeLookupTagBasedType types here (see KT-66418)
         val type = getDeclaredType()?.lowerBoundIfFlexible() as? ConeLookupTagBasedType
@@ -59,6 +62,7 @@ internal object FirReferenceResolveHelper {
             val diagnostic = (this as? FirErrorTypeRef)?.diagnostic
             (diagnostic as? ConeUnmatchedTypeArgumentsError)?.symbol?.fir?.buildSymbol(symbolBuilder)
         }
+		log.debug("<<< Exiting toTargetSymbol(session={},symbolBuilder={})", session, symbolBuilder)
     }
 
     private fun ConeKotlinType.toTargetSymbol(session: FirSession, symbolBuilder: KaSymbolByFirBuilder): KaSymbol? {
@@ -80,6 +84,8 @@ internal object FirReferenceResolveHelper {
     private fun ClassId.toTargetPsi(
         session: FirSession,
         symbolBuilder: KaSymbolByFirBuilder,
+		log.debug(">>> Entering toTargetPsi(session={},symbolBuilder={},calleeReference={})", session, symbolBuilder, calleeReference)
+		log.debug("<<< Exiting toTargetPsi(session={},symbolBuilder={},calleeReference={})", session, symbolBuilder, calleeReference)
         calleeReference: FirReference? = null,
     ): KaSymbol? {
         val classLikeDeclaration = this.toSymbol(session)?.fir
@@ -99,10 +105,13 @@ internal object FirReferenceResolveHelper {
         expression: KtSimpleNameExpression,
         symbolBuilder: KaSymbolByFirBuilder,
     ): KaPackageSymbol? {
+		log.debug(">>> Entering getPackageSymbolFor(expression={},symbolBuilder={})", expression, symbolBuilder)
+		log.debug("<<< Exiting getPackageSymbolFor(expression={},symbolBuilder={})", expression, symbolBuilder)
         return symbolBuilder.createPackageSymbolIfOneExists(getQualifierSelected(expression, forQualifiedType = true))
     }
 
     fun getQualifierSelected(expression: KtSimpleNameExpression, forQualifiedType: Boolean): FqName {
+		log.debug(">>> Entering getQualifierSelected(expression={},forQualifiedType={})", expression, forQualifiedType)
         val qualified = when {
             forQualifiedType -> expression.parent?.takeIf { it is KtUserType && it.referenceExpression === expression }
             else -> expression.getQualifiedExpressionForSelector()
@@ -123,13 +132,17 @@ internal object FirReferenceResolveHelper {
                     .let(::FqName)
             }
         }
+		log.debug("<<< Exiting getQualifierSelected(expression={},forQualifiedType={})", expression, forQualifiedType)
     }
 
     private fun collectTypeReferences(qualified: KtUserType): MutableList<KtNameReferenceExpression> {
+		log.debug(">>> Entering collectTypeReferences(qualified={})", qualified)
         val refs = mutableListOf<KtNameReferenceExpression>()
         fun collectFragments(type: KtUserType) {
+			log.debug(">>> Entering collectFragments(type={})", type)
             type.qualifier?.let { collectFragments(it) }
             refs.add(type.referenceExpression as? KtNameReferenceExpression ?: return)
+			log.debug("<<< Exiting collectFragments(type={})", type)
         }
 
         collectFragments(qualified)
@@ -146,6 +159,7 @@ internal object FirReferenceResolveHelper {
      * then this function yields `false` for `Third`.
      */
     private fun KtSimpleNameExpression.isPartOfUserTypeRefQualifier(): Boolean {
+		log.debug(">>> Entering isPartOfUserTypeRefQualifier()")
         var parent = parent
         while (parent is KtUserType) {
             if (parent.referenceExpression == null) break
@@ -153,6 +167,7 @@ internal object FirReferenceResolveHelper {
             if (parent.referenceExpression !== this) return true
             parent = parent.parent
         }
+		log.debug("<<< Exiting isPartOfUserTypeRefQualifier()")
         return false
     }
 
@@ -162,6 +177,7 @@ internal object FirReferenceResolveHelper {
         analysisSession: KaFirSession,
         symbolBuilder: KaSymbolByFirBuilder,
     ): List<KaSymbol> {
+		log.debug(">>> Entering getSymbolsByNameArgumentExpression(expression={},analysisSession={},symbolBuilder={})", expression, analysisSession, symbolBuilder)
         val ktValueArgumentName = expression.parent as? KtValueArgumentName ?: return emptyList()
         val ktValueArgument = ktValueArgumentName.parent as? KtValueArgument ?: return emptyList()
         val ktValueArgumentList = ktValueArgument.parent as? KtValueArgumentList ?: return emptyList()
@@ -169,10 +185,13 @@ internal object FirReferenceResolveHelper {
 
         val firCall = ktCallExpression.getOrBuildFir(analysisSession.resolutionFacade)?.unwrapSafeCall() as? FirCall ?: return emptyList()
         val parameter = firCall.findCorrespondingParameter(ktValueArgumentName.asName)
+		log.debug("<<< Exiting getSymbolsByNameArgumentExpression(expression={},analysisSession={},symbolBuilder={})", expression, analysisSession, symbolBuilder)
         return listOfNotNull(parameter?.buildSymbol(symbolBuilder))
     }
 
     private fun FirCall.findCorrespondingParameter(name: Name): FirValueParameter? {
+		log.debug(">>> Entering findCorrespondingParameter(name={})", name)
+		log.debug("<<< Exiting findCorrespondingParameter(name={})", name)
         return resolvedArgumentMappingIncludingContextArguments?.values?.firstOrNull { it.name == name }
     }
 
@@ -186,6 +205,12 @@ internal object FirReferenceResolveHelper {
         expression: KtSimpleNameExpression,
         builder: KaSymbolByFirBuilder,
         fir: FirResolvedImport,
+		log.debug(">>> Entering getSymbolsByResolvedImport(expression={},builder={},fir={},session={})", expression, builder, fir, session)
+		log.debug("getSymbolsByResolvedImport(expression={},builder={},fir={},session={}): importedFqName → {}", expression, builder, fir, session, importedFqName)
+		log.debug("getSymbolsByResolvedImport(expression={},builder={},fir={},session={}): isAllUnder → {}", expression, builder, fir, session, isAllUnder)
+		log.debug("getSymbolsByResolvedImport(expression={},builder={},fir={},session={}): delegate → {}", expression, builder, fir, session, delegate)
+		log.debug("getSymbolsByResolvedImport(expression={},builder={},fir={},session={}): relativeParentClassName → {}", expression, builder, fir, session, relativeParentClassName)
+		log.debug("<<< Exiting getSymbolsByResolvedImport(expression={},builder={},fir={},session={})", expression, builder, fir, session)
         session: FirSession,
     ): List<KaSymbol> {
         // If the selected `FqName` is a known package name, we don't need to search for classes or callables. We only start resolution of
@@ -211,6 +236,8 @@ internal object FirReferenceResolveHelper {
 
         val resolvedImport = buildResolvedImport {
             delegate = rawImportForSelectedFqName
+			log.debug("getSymbolsByResolvedImport(expression={},builder={},fir={},session={}): packageFqName → {}", expression, builder, fir, session, packageFqName)
+            log.debug("getSymbolsByResolvedImport(expression={},builder={},fir={},session={}): this.packageFqName → {}", expression, builder, fir, session, this.packageFqName)
             this.packageFqName = packageFqName
             this.relativeParentClassName = parentClassNames?.let { FqName.fromSegments(it) }
         }
@@ -236,16 +263,19 @@ internal object FirReferenceResolveHelper {
         session: FirSession,
         symbolBuilder: KaSymbolByFirBuilder,
     ): List<KaSymbol> {
+		log.debug(">>> Entering getSymbolsForResolvedTypeRef(fir={},expression={},session={},symbolBuilder={})", fir, expression, session, symbolBuilder)
         if (!expression.isPartOfUserTypeRefQualifier()) {
             return listOfNotNull(fir.toTargetSymbol(session, symbolBuilder))
         }
 
         if (fir is FirErrorTypeRef) {
             tryGettingSymbolFromPartiallyResolvedType(fir, expression, session, symbolBuilder).ifNotEmpty { return this }
+		log.debug("<<< Exiting getSymbolsForResolvedTypeRef(fir={},expression={},session={},symbolBuilder={})", fir, expression, session, symbolBuilder)
             return listOfNotNull(getPackageSymbolFor(expression, symbolBuilder))
         }
 
         fun unwrapType(type: PsiElement?): KtTypeElement = when (type) {
+			log.debug(">>> Entering unwrapType(type={})", type)
             is KtTypeReference -> unwrapType(type.typeElement)
             is KtNullableType -> type.innerType
             is KtTypeElement -> type
@@ -274,6 +304,8 @@ internal object FirReferenceResolveHelper {
         session: FirSession,
         symbolBuilder: KaSymbolByFirBuilder,
     ): List<KaSymbol> {
+		log.debug(">>> Entering tryGettingSymbolFromPartiallyResolvedType(typeRef={},expression={},session={},symbolBuilder={})", typeRef, expression, session, symbolBuilder)
+		log.debug("<<< Exiting tryGettingSymbolFromPartiallyResolvedType(typeRef={},expression={},session={},symbolBuilder={})", typeRef, expression, session, symbolBuilder)
         return when (typeRef) {
             null -> emptyList()
             is FirErrorTypeRef -> {
@@ -293,6 +325,7 @@ internal object FirReferenceResolveHelper {
                 FirErrorTypeRef::class,
                 FirResolvedTypeRef::class
             )
+			log.debug("tryGettingSymbolFromPartiallyResolvedType(typeRef={},expression={},session={},symbolBuilder={}): ktElement → {}", typeRef, expression, session, symbolBuilder, ktElement)
         }
     }
 
@@ -300,6 +333,8 @@ internal object FirReferenceResolveHelper {
         fir: FirResolvedQualifier,
         expression: KtSimpleNameExpression,
         session: FirSession,
+		log.debug(">>> Entering getSymbolsForResolvedQualifier(fir={},expression={},session={},symbolBuilder={})", fir, expression, session, symbolBuilder)
+		log.debug("<<< Exiting getSymbolsForResolvedQualifier(fir={},expression={},session={},symbolBuilder={})", fir, expression, session, symbolBuilder)
         symbolBuilder: KaSymbolByFirBuilder,
     ): List<KaSymbol> {
         val referencedSymbol = when (val symbol = fir.qualifierSymbol) {
@@ -356,10 +391,12 @@ internal object FirReferenceResolveHelper {
             fun referencedClassIdAndQualifiedAccessMatch(
                 qualifiedAccessSegments: List<String>,
             ): Boolean {
+				log.debug(">>> Entering referencedClassIdAndQualifiedAccessMatch(qualifiedAccessSegments={})", qualifiedAccessSegments)
                 val referencedClassIdSegments =
                     referencedClassId.asSingleFqName().pathSegments()
                         .takeLast(qualifiedAccessSegments.size)
                         .map { it.identifierOrNullIfSpecial }
+				log.debug("<<< Exiting referencedClassIdAndQualifiedAccessMatch(qualifiedAccessSegments={})", qualifiedAccessSegments)
                 return referencedClassIdSegments == qualifiedAccessSegments
             }
 
@@ -441,6 +478,7 @@ internal object FirReferenceResolveHelper {
      * "OuterClass", "InnerClass"]`.
      */
     fun KtDotQualifiedExpression.fqNameSegments(): List<String>? {
+		log.debug(">>> Entering fqNameSegments()")
         val qualifiers = generateSequence(this as KtExpression) { (it as? KtDotQualifiedExpression)?.receiverExpression }
             .map { (it as? KtDotQualifiedExpression)?.selectorExpression ?: it }
             .toList()
@@ -453,6 +491,7 @@ internal object FirReferenceResolveHelper {
             qualifier.referenceExpression() as? KtNameReferenceExpression ?: return null
         }
 
+		log.debug("<<< Exiting fqNameSegments()")
         return qualifyingReferences.map { it.getReferencedName() }
     }
 }

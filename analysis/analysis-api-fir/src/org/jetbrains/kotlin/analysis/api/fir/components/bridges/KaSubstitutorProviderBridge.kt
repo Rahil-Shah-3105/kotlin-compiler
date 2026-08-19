@@ -19,11 +19,13 @@ import org.jetbrains.kotlin.analysis.api.types.KaUnificationSubstitutorPolicy as
 import org.jetbrains.kotlin.analysis.api.types.createInheritanceTypeSubstitutor as createInheritanceTypeSubstitutorEndpoint
 import org.jetbrains.kotlin.analysis.api.types.createSubstitutor as createSubstitutorEndpoint
 import org.jetbrains.kotlin.analysis.api.types.createSubtypingUnificationSubstitutor as createSubtypingUnificationSubstitutorEndpoint
+import org.slf4j.LoggerFactory
 
 @OptIn(KaExperimentalApi::class, KaIdeApi::class)
 internal class KaSubstitutorProviderBridge(
     override val analysisSessionProvider: () -> KaSession,
 ) : KaBaseSessionComponent<KaSession>(), KaSubstitutorProvider {
+	private val log = LoggerFactory.getLogger(KaSubstitutorProviderBridge::class.java)
     override fun createSubstitutor(mappings: Map<KaTypeParameterSymbol, KaType>): KaSubstitutor =
         context(analysisSession) { createSubstitutorEndpoint(mappings) }
 
@@ -42,10 +44,13 @@ internal class KaSubstitutorProviderBridge(
         constructionPolicy: KaUnificationSubstitutorPolicy,
     ): KaSubstitutor? =
         context(analysisSession) {
+			log.debug(">>> Entering createSubtypingUnificationSubstitutor(leftType={},rightType={},constructionPolicy={})", leftType, rightType, constructionPolicy)
             createSubtypingUnificationSubstitutorEndpoint(
                 leftType,
                 rightType,
                 constructionPolicy.toEndpointPolicy()
+				log.debug("<<< Exiting createSubtypingUnificationSubstitutor(leftType={},rightType={},constructionPolicy={})", leftType, rightType, constructionPolicy)
+			log.debug("<<< Exiting createSubtypingUnificationSubstitutor(leftTypesToRightTypes={},constructionPolicy={})", leftTypesToRightTypes, constructionPolicy)
             )
         }
 
@@ -62,7 +67,9 @@ internal class KaSubstitutorProviderBridge(
 }
 
 private fun KaUnificationSubstitutorPolicy.toEndpointPolicy(): KaEndpointUnificationSubstitutorPolicy = when (this) {
+	log.debug(">>> Entering toEndpointPolicy()")
     KaUnificationSubstitutorPolicy.ASSIGN_LEFT -> KaEndpointUnificationSubstitutorPolicy.ASSIGN_LEFT
     KaUnificationSubstitutorPolicy.ASSIGN_RIGHT -> KaEndpointUnificationSubstitutorPolicy.ASSIGN_RIGHT
     KaUnificationSubstitutorPolicy.ASSIGN_ALL -> KaEndpointUnificationSubstitutorPolicy.ASSIGN_ALL
+	log.debug("<<< Exiting toEndpointPolicy()")
 }

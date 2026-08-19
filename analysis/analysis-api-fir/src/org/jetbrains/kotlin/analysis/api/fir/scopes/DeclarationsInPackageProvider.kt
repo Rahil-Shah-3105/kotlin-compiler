@@ -18,6 +18,7 @@ import org.jetbrains.kotlin.fir.resolve.providers.symbolProvider
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.name.Name
 import org.jetbrains.kotlin.platform.jvm.isJvm
+import org.slf4j.LoggerFactory
 
 /**
  * Provides top-level names for classifiers and callables in given packages. Apart from names found in sources and binaries,
@@ -37,7 +38,9 @@ import org.jetbrains.kotlin.platform.jvm.isJvm
  */
 @OptIn(ExperimentalTopLevelDeclarationsGenerationApi::class)
 internal object DeclarationsInPackageProvider {
+	private val log = LoggerFactory.getLogger(DeclarationsInPackageProvider::class.java)
     internal fun getTopLevelClassifierNamesInPackageProvider(packageFqName: FqName, analysisSession: KaFirSession): Set<Name> {
+		log.debug(">>> Entering getTopLevelClassifierNamesInPackageProvider(packageFqName={},analysisSession={})", packageFqName, analysisSession)
         return buildSet {
             addAll(
                 analysisSession.symbolNamesProvider.getTopLevelClassifierNamesInPackage(packageFqName)
@@ -56,9 +59,11 @@ internal object DeclarationsInPackageProvider {
 
             addAll(collectGeneratedTopLevelClassifiers(packageFqName, analysisSession.firSession))
         }
+		log.debug("<<< Exiting getTopLevelClassifierNamesInPackageProvider(packageFqName={},analysisSession={})", packageFqName, analysisSession)
     }
 
     internal fun getTopLevelCallableNamesInPackageProvider(packageFqName: FqName, analysisSession: KaFirSession): Set<Name> {
+		log.debug(">>> Entering getTopLevelCallableNamesInPackageProvider(packageFqName={},analysisSession={})", packageFqName, analysisSession)
         return buildSet {
             addAll(
                 analysisSession.symbolNamesProvider.getTopLevelCallableNamesInPackage(packageFqName)
@@ -66,12 +71,14 @@ internal object DeclarationsInPackageProvider {
             )
             addAll(collectGeneratedTopLevelCallables(packageFqName, analysisSession.firSession))
         }
+		log.debug("<<< Exiting getTopLevelCallableNamesInPackageProvider(packageFqName={},analysisSession={})", packageFqName, analysisSession)
     }
 
     private val KaFirSession.symbolNamesProvider: FirSymbolNamesProvider
         get() = firSession.symbolProvider.symbolNamesProvider
 
     private fun collectGeneratedTopLevelClassifiers(packageFqName: FqName, session: FirSession): Set<Name> {
+		log.debug(">>> Entering collectGeneratedTopLevelClassifiers(packageFqName={},session={})", packageFqName, session)
         val declarationGenerators = session.extensionService.declarationGenerators
 
         val generatedTopLevelClassifiers = declarationGenerators
@@ -83,10 +90,12 @@ internal object DeclarationsInPackageProvider {
             .filter { it.packageFqName == packageFqName }
             .map { it.shortClassName }
 
+		log.debug("<<< Exiting collectGeneratedTopLevelClassifiers(packageFqName={},session={})", packageFqName, session)
         return generatedTopLevelClassifiers.toSet()
     }
 
     private fun collectGeneratedTopLevelCallables(packageFqName: FqName, session: FirSession): Set<Name> {
+		log.debug(">>> Entering collectGeneratedTopLevelCallables(packageFqName={},session={})", packageFqName, session)
         val generators = session.extensionService.declarationGenerators
 
         val generatedTopLevelDeclarations = generators
@@ -98,6 +107,7 @@ internal object DeclarationsInPackageProvider {
             .filter { it.packageName == packageFqName }
             .map { it.callableName }
 
+		log.debug("<<< Exiting collectGeneratedTopLevelCallables(packageFqName={},session={})", packageFqName, session)
         return generatedTopLevelDeclarations.toSet()
     }
 }

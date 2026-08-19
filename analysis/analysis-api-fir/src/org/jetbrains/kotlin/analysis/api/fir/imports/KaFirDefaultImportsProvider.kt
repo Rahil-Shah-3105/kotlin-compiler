@@ -9,8 +9,12 @@ import org.jetbrains.kotlin.analysis.api.impl.base.imports.KaBaseDefaultImportsP
 import org.jetbrains.kotlin.analysis.low.level.api.fir.imports.defaultImportsProvider
 import org.jetbrains.kotlin.platform.TargetPlatform
 import org.jetbrains.kotlin.resolve.DefaultImportsProvider
+import org.slf4j.LoggerFactory
 
 internal class KaFirDefaultImportsProvider : KaBaseDefaultImportsProvider() {
+	private val log = LoggerFactory.getLogger(KaFirDefaultImportsProvider::class.java)
     override fun getCompilerDefaultImportsProvider(targetPlatform: TargetPlatform): DefaultImportsProvider =
         targetPlatform.defaultImportsProvider
+		log.debug(">>> Entering getCompilerDefaultImportsProvider(targetPlatform={})", targetPlatform)
+		log.debug("<<< Exiting getCompilerDefaultImportsProvider(targetPlatform={})", targetPlatform)
 }

@@ -11,9 +11,11 @@ import org.jetbrains.kotlin.analysis.api.fir.generator.rendererrs.KaDiagnosticCl
 import org.jetbrains.kotlin.fir.checkers.generator.diagnostics.model.DiagnosticList
 import org.jetbrains.kotlin.generators.util.getGenerationPath
 import java.nio.file.Path
+import org.slf4j.LoggerFactory
 
 object DiagnosticClassGenerator {
     fun generate(rootPath: Path, diagnosticList: DiagnosticList, packageName: String, target: DiagnosticGenerationTarget) {
+		log.debug(">>> Entering generate(rootPath=<redacted>,diagnosticList={},packageName={},target={})", diagnosticList, packageName, target)
         val path = getGenerationPath(rootPath.toFile(), packageName)
         when (target) {
             DiagnosticGenerationTarget.Api -> {
@@ -23,6 +25,8 @@ object DiagnosticClassGenerator {
                     packageName = packageName,
                     starImportsToAdd = emptySet(),
                 )
+				log.debug("generate(rootPath=<redacted>,diagnosticList={},packageName={},target={}): file → {}", diagnosticList, packageName, target, file)
+				log.debug("generate(rootPath=<redacted>,diagnosticList={},packageName={},target={}): starImportsToAdd → {}", diagnosticList, packageName, target, starImportsToAdd)
             }
 
             DiagnosticGenerationTarget.Implementation -> {
@@ -46,6 +50,7 @@ object DiagnosticClassGenerator {
                 )
             }
         }
+		log.debug("<<< Exiting generate(rootPath=<redacted>,diagnosticList={},packageName={},target={})", diagnosticList, packageName, target)
     }
 }
 
@@ -53,6 +58,7 @@ object DiagnosticClassGenerator {
  * The part of the diagnostic hierarchy to generate. Diagnostics are split between two modules, so each of them requests its own part.
  */
 enum class DiagnosticGenerationTarget(val id: String) {
+	private val log = LoggerFactory.getLogger(DiagnosticClassGenerator::class.java)
     /** The public `KaFirDiagnostic` interfaces, generated into `analysis-api-fir-diagnostics`. */
     Api("api"),
 

@@ -37,6 +37,7 @@ import org.jetbrains.kotlin.analysis.api.types.receiverType as receiverTypeEndpo
 import org.jetbrains.kotlin.analysis.api.types.type as typeEndpoint
 import org.jetbrains.kotlin.analysis.api.types.varargArrayType as varargArrayTypeEndpoint
 import org.jetbrains.kotlin.analysis.api.types.withNullability as withNullabilityEndpoint
+import org.slf4j.LoggerFactory
 
 /**
  * Routes the legacy [KaTypeProvider] surface through the new public `context(session: KaSession)` type endpoints, which in turn reach the
@@ -49,6 +50,7 @@ import org.jetbrains.kotlin.analysis.api.types.withNullability as withNullabilit
 internal class KaTypeProviderBridge(
     override val analysisSessionProvider: () -> KaFirSession,
 ) : KaBaseSessionComponent<KaFirSession>(), KaTypeProvider, KaFirSessionComponent {
+	private val log = LoggerFactory.getLogger(KaTypeProviderBridge::class.java)
     override val builtinTypes: KaBuiltinTypes
         get() = context(analysisSession) {
             // The endpoint returns the new types.KaBuiltinTypes. Its only implementation also extends the legacy
@@ -113,6 +115,8 @@ internal class KaTypeProviderBridge(
         )
     )
     override fun collectImplicitReceiverTypes(position: KtElement): List<KaType> =
+		log.debug(">>> Entering collectImplicitReceiverTypes(position={})", position)
+		log.debug("<<< Exiting collectImplicitReceiverTypes(position={})", position)
         analysisSession.typeProvider.collectImplicitReceiverTypes(position)
 
     // Instantly deprecated, not migrated to an endpoint: keeps its original FIR implementation here on the legacy path.

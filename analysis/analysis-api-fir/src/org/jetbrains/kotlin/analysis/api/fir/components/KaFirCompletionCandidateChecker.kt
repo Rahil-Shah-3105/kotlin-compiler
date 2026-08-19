@@ -53,7 +53,9 @@ internal class KaFirCompletionCandidateChecker(
         nameExpression: KtSimpleNameExpression,
         explicitReceiver: KtExpression?
     ): KaCompletionExtensionCandidateChecker = withPsiValidityAssertion(originalFile, nameExpression, explicitReceiver) {
+		log.debug(">>> Entering createExtensionCandidateChecker(originalFile={},nameExpression={},explicitReceiver={})", originalFile, nameExpression, explicitReceiver)
         KaLazyCompletionExtensionCandidateChecker(analysisSession.token) {
+			log.debug("<<< Exiting createExtensionCandidateChecker(originalFile={},nameExpression={},explicitReceiver={})", originalFile, nameExpression, explicitReceiver)
             KaFirCompletionExtensionCandidateChecker(analysisSession, nameExpression, explicitReceiver, originalFile)
         }
     }
@@ -90,22 +92,26 @@ private class KaFirCompletionExtensionCandidateChecker(
         get() = analysisSession.token
 
     override fun computeApplicability(candidate: KaCallableSymbol): KaExtensionApplicabilityResult = withValidityAssertion {
+		log.debug(">>> Entering computeApplicability(candidate={})", candidate)
         if (candidate is KaReceiverParameterSymbol) {
             return NonApplicable(token)
         }
 
         require(candidate is KaFirSymbol<*>)
+		import org.slf4j.LoggerFactory
 
         val firSymbol = candidate.firSymbol as FirCallableSymbol<*>
         firSymbol.lazyResolveToPhase(FirResolvePhase.STATUS)
 
         val resolutionMode = if (containingCallableReference != null) {
+			private val log = LoggerFactory.getLogger(KaFirCompletionCandidateChecker::class.java)
             SingleCandidateResolutionMode.CHECK_EXTENSION_CALLABlE_REFERENCE_FOR_COMPLETION
         } else {
             SingleCandidateResolutionMode.CHECK_EXTENSION_FOR_COMPLETION
         }
 
         fun processReceiver(implicitReceiverValue: ImplicitReceiverValue<*>?): KaExtensionApplicabilityResult? {
+			log.debug(">>> Entering processReceiver(implicitReceiverValue={})", implicitReceiverValue)
             val resolutionParameters = ResolutionParameters(
                 singleCandidateResolutionMode = resolutionMode,
                 callableSymbol = firSymbol,
@@ -115,6 +121,13 @@ private class KaFirCompletionExtensionCandidateChecker(
                 allowUnstableSmartCast = true,
                 callableReferenceLhsAsType = explicitReceiverInfo?.callableReferenceLhsAsType
             )
+			log.debug("processReceiver(implicitReceiverValue={}): callableReferenceLhsAsType → {}", implicitReceiverValue, callableReferenceLhsAsType)
+			log.debug("processReceiver(implicitReceiverValue={}): allowUnsafeCall → {}", implicitReceiverValue, allowUnsafeCall)
+			log.debug("processReceiver(implicitReceiverValue={}): implicitReceiver → {}", implicitReceiverValue, implicitReceiver)
+			log.debug("processReceiver(implicitReceiverValue={}): singleCandidateResolutionMode → {}", implicitReceiverValue, singleCandidateResolutionMode)
+			log.debug("processReceiver(implicitReceiverValue={}): explicitReceiver → {}", implicitReceiverValue, explicitReceiver)
+			log.debug("processReceiver(implicitReceiverValue={}): callableSymbol → {}", implicitReceiverValue, callableSymbol)
+			log.debug("processReceiver(implicitReceiverValue={}): allowUnstableSmartCast → {}", implicitReceiverValue, allowUnstableSmartCast)
 
             val firResolvedCall = candidateResolver.resolveSingleCandidate(resolutionParameters) ?: return null
             val substitutor = firResolvedCall.createSubstitutorFromTypeArguments(analysisSession) ?: return null
@@ -122,6 +135,7 @@ private class KaFirCompletionExtensionCandidateChecker(
             val receiverCastRequired = firResolvedCall.calleeReference is FirErrorReferenceWithCandidate
 
             if (firSymbol is FirVariableSymbol<*> && firSymbol.resolvedReturnType.receiverType(firCallSiteSession) != null) {
+			log.debug("<<< Exiting processReceiver(implicitReceiverValue={})", implicitReceiverValue)
                 return ApplicableAsFunctionalVariableCall(substitutor, receiverCastRequired, token)
             }
 
@@ -131,21 +145,28 @@ private class KaFirCompletionExtensionCandidateChecker(
         return implicitReceivers.firstNotNullOfOrNull(::processReceiver)
             ?: processReceiver(null)
             ?: NonApplicable(token)
+			log.debug("<<< Exiting computeApplicability(candidate={})", candidate)
     }
 
     private fun computeImplicitReceivers(firFakeFile: FirFile): List<ImplicitReceiverValue<*>> {
+		log.debug(">>> Entering computeImplicitReceivers(firFakeFile={})", firFakeFile)
         val elementContext = ContextCollector.process(
             resolutionFacade = resolutionFacade,
             file = firFakeFile,
             targetElement = nameExpression,
             preferBodyContext = false
         )
+		log.debug("computeImplicitReceivers(firFakeFile={}): file → {}", firFakeFile, file)
+		log.debug("computeImplicitReceivers(firFakeFile={}): targetElement → {}", firFakeFile, targetElement)
+		log.debug("computeImplicitReceivers(firFakeFile={}): resolutionFacade → {}", firFakeFile, resolutionFacade)
+		log.debug("computeImplicitReceivers(firFakeFile={}): preferBodyContext → {}", firFakeFile, preferBodyContext)
 
         val towerDataContext = elementContext?.towerDataContext
             ?: errorWithAttachment("Cannot find enclosing declaration for ${nameExpression::class}") {
                 withPsiEntry("fakeNameExpression", nameExpression)
             }
 
+		log.debug("<<< Exiting computeImplicitReceivers(firFakeFile={})", firFakeFile)
         return buildList {
             addAll(towerDataContext.implicitValueStorage.implicitReceivers)
         }
@@ -161,6 +182,7 @@ private class KaFirCompletionExtensionCandidateChecker(
      * to be used for call resolution.
      */
     private fun getExplicitReceiverInfo(receiverExpression: KtExpression): ExplicitReceiverInfo? {
+		log.debug(">>> Entering getExplicitReceiverInfo(receiverExpression={})", receiverExpression)
         if (receiverExpression is KtStatementExpression) {
             // FIR for 'KtStatementExpression' is not a 'FirExpression'
             return null
@@ -208,12 +230,15 @@ private class KaFirCompletionExtensionCandidateChecker(
                  */
                 buildExpressionStub {
                     source = receiverExpressionFir.source
+					log.debug("getExplicitReceiverInfo(receiverExpression={}): source → {}", receiverExpression, source)
                     coneTypeOrNull = callableReferenceLhsAsType.type
+					log.debug("getExplicitReceiverInfo(receiverExpression={}): coneTypeOrNull → {}", receiverExpression, coneTypeOrNull)
                 }
             } else {
                 receiverExpressionFir
             }
 
+		log.debug("<<< Exiting getExplicitReceiverInfo(receiverExpression={})", receiverExpression)
         return ExplicitReceiverInfo(refinedReceiverExpression, callableReferenceLhsAsType)
     }
 

@@ -112,6 +112,7 @@ import org.jetbrains.kotlin.utils.exceptions.rethrowIntellijPlatformExceptionIfN
 import org.jetbrains.kotlin.utils.exceptions.withPsiEntry
 import org.jetbrains.kotlin.utils.yieldIfNotNull
 import java.util.*
+import org.slf4j.LoggerFactory
 
 /**
  * A source file to be compiled as a part of some [ChunkToCompile].
@@ -157,7 +158,9 @@ internal class KaFirCompilerFacility(
 ) : KaBaseSessionComponent<KaFirSession>(), KaInternalsCompilerFacility, KaFirSessionComponent {
     @OptIn(KaImplementationDetail::class)
     override fun compile(file: KtFile, options: KaCompilationOptions): KaCompilationResult = withPsiValidityAssertion(file) {
+		log.debug(">>> Entering compile(file={},options={})", file, options)
         val opts = options as KaBaseCompilationOptions
+		log.debug("<<< Exiting compile(file={},options={})", file, options)
         return withPsiValidityAssertion(file) {
             compileWithRetry(file, opts)
         }
@@ -165,11 +168,15 @@ internal class KaFirCompilerFacility(
 
     @OptIn(KaImplementationDetail::class)
     override fun createCompilationOptions(init: KaCompilationOptionsBuilder.() -> Unit): KaCompilationOptions = withValidityAssertion {
+		log.debug(">>> Entering createCompilationOptions(init={})", init)
+		log.debug("<<< Exiting createCompilationOptions(init={})", init)
         return KaBaseCompilationOptionsBuilder(token, CompilerConfiguration.create()).apply(init).build()
     }
 
     @OptIn(KaImplementationDetail::class)
     override fun modify(options: KaCompilationOptions, init: KaCompilationOptionsBuilder.() -> Unit): KaCompilationOptions = withValidityAssertion {
+		log.debug(">>> Entering modify(options={},init={})", options, init)
+		log.debug("<<< Exiting modify(options={},init={})", options, init)
         return (options as KaBaseCompilationOptions).modify(init)
     }
 
@@ -177,12 +184,17 @@ internal class KaFirCompilerFacility(
         file: KtFile,
         options: KaBaseCompilationOptions,
     ): KaCompilationResult {
+		log.debug(">>> Entering compileWithRetry(file={},options={})", file, options)
         val disabledIrExtensions = mutableListOf<Class<out IrGenerationExtension>>()
         val mutedExceptions = mutableListOf<Throwable>()
         while (true) {
             try {
                 val result = compileUnsafe(file, options, disabledIrExtensions)
                 if (mutedExceptions.isNotEmpty()) {
+						log.debug("compileWithRetry(file={},options={}): errors → {}", file, options, errors)
+						log.debug("compileWithRetry(file={},options={}): output → {}", file, options, output)
+						log.debug("compileWithRetry(file={},options={}): canBeCached → {}", file, options, canBeCached)
+						log.debug("compileWithRetry(file={},options={}): capturedValues → {}", file, options, capturedValues)
                     return when (result) {
                         is KaCompilationResult.Failure -> KaCompilationResult.Failure(
                             errors = result.errors,
@@ -198,8 +210,10 @@ internal class KaFirCompilerFacility(
                 }
                 return result
             } catch (e: IrGenerationExtensionException) {
+				log.error("Exception in compileWithRetry(file={},options={}): {}", file, options, e.message, e)
                 val extensionClass = e.extensionClass
                 if (disabledIrExtensions.contains(extensionClass)) {
+					log.warn("Throwing KaCodeCompilationException from compileWithRetry(file={},options={})", file, options)
                     throw KaCodeCompilationException(e) // very strange
                 }
                 mutedExceptions.add(e)
@@ -209,6 +223,7 @@ internal class KaFirCompilerFacility(
                 throw KaCodeCompilationException(e)
             }
         }
+		log.debug("<<< Exiting compileWithRetry(file={},options={})", file, options)
     }
 
     private fun compileUnsafe(
@@ -267,6 +282,8 @@ internal class KaFirCompilerFacility(
 
         val nonLocalReturnErrors = detectNonLocalReturnsInEvaluatingLambdas(inlineStackData)
         if (nonLocalReturnErrors.isNotEmpty()) {
+			log.debug(">>> Entering detectNonLocalReturnsInEvaluatingLambdas(inlineStackData={})", inlineStackData)
+			log.debug("<<< Exiting detectNonLocalReturnsInEvaluatingLambdas(inlineStackData={})", inlineStackData)
             return KaCompilationResult.Failure(nonLocalReturnErrors)
         }
 
@@ -287,6 +304,8 @@ internal class KaFirCompilerFacility(
 
                 val errors = computeErrors(diagnostics.filterIsInstance<KtDiagnostic>().toList(), options.allowedErrorFilter)
                 if (errors.isNotEmpty()) {
+					log.debug(">>> Entering computeErrors(diagnostics={},allowedErrorFilter={})", diagnostics, allowedErrorFilter)
+					log.debug("<<< Exiting computeErrors(diagnostics={},allowedErrorFilter={})", diagnostics, allowedErrorFilter)
                     return KaCompilationResult.Failure(errors)
                 }
             }
@@ -309,6 +328,8 @@ internal class KaFirCompilerFacility(
                 files = chunk.files.map { it.ktFile },
                 inlinedClasses = compilationPeerData.inlinedClasses
             )
+			log.debug("compileUnsafe(mainFile={},options={},disabledIrExtensions={}): files → {}", mainFile, options, disabledIrExtensions, files)
+			log.debug("compileUnsafe(mainFile={},options={},disabledIrExtensions={}): inlinedClasses → {}", mainFile, options, disabledIrExtensions, inlinedClasses)
 
             val result = compileChunk(
                 module,
@@ -322,6 +343,7 @@ internal class KaFirCompilerFacility(
             )
 
             when (result) {
+				private val log = LoggerFactory.getLogger(KaFirCompilerFacility::class.java)
                 is KaCompilationResult.Failure -> return result
                 is KaCompilationResult.Success if chunk.kind == ChunkKind.MAIN -> return result
                 is KaCompilationResult.Success -> {
@@ -346,6 +368,7 @@ internal class KaFirCompilerFacility(
         errorWithAttachment("Unexpectedly skipped the main file") {
             withPsiEntry("file", mainFile)
         }
+		log.debug("<<< Exiting compileUnsafe(mainFile={},options={},disabledIrExtensions={})", mainFile, options, disabledIrExtensions)
     }
 
     private fun detectNonLocalReturnsInEvaluatingLambdas(inlineStackData: InlineStackData): List<KaDiagnostic> {
@@ -366,9 +389,12 @@ internal class KaFirCompilerFacility(
 
             lambda.accept(object : FirDefaultVisitorVoid() {
 
+				log.debug(">>> Entering isDiagnosticSuppressed(diagnostic={})", diagnostic)
                 val allowedReturnTargets = mutableListOf<FirTargetElement>()
+				log.debug("<<< Exiting isDiagnosticSuppressed(diagnostic={})", diagnostic)
 
                 override fun visitElement(element: FirElement) {
+					log.debug(">>> Entering visitElement(element={})", element)
                     if (element is FirLoop || element is FirFunction) {
                         allowedReturnTargets.add(element)
                     }
@@ -376,14 +402,17 @@ internal class KaFirCompilerFacility(
                     if (element is FirLoop || element is FirFunction) {
                         allowedReturnTargets.removeLast()
                     }
+					log.debug("<<< Exiting visitElement(element={})", element)
                 }
 
                 override fun visitReturnExpression(returnExpression: FirReturnExpression) {
+					log.debug(">>> Entering visitReturnExpression(returnExpression={})", returnExpression)
                     val targetElement = returnExpression.target.labeledElement
                     if (targetElement !in allowedReturnTargets) {
                         reporter.reportOn(returnExpression.source, FirErrors.RETURN_NOT_ALLOWED, context)
                     }
                     returnExpression.acceptChildren(this)
+					log.debug("<<< Exiting visitReturnExpression(returnExpression={})", returnExpression)
                 }
             }, null)
         }
@@ -391,7 +420,9 @@ internal class KaFirCompilerFacility(
     }
 
     private fun getInternalClassName(classFilePath: String): String? {
+		log.debug(">>> Entering getInternalClassName(classFilePath={})", classFilePath)
         if (classFilePath.endsWith(".class", ignoreCase = true)) {
+		log.debug("<<< Exiting getInternalClassName(classFilePath={})", classFilePath)
             return classFilePath.dropLast(".class".length)
         }
         return null
@@ -400,6 +431,8 @@ internal class KaFirCompilerFacility(
     private fun collectCompilationChunks(
         chunkRegistrar: CompilationChunkRegistrar,
         compilationPeerData: CompilationPeerData,
+		log.debug(">>> Entering collectCompilationChunks(chunkRegistrar={},compilationPeerData={},codeFragmentMappings=<redacted>)", chunkRegistrar, compilationPeerData)
+		log.debug("<<< Exiting collectCompilationChunks(chunkRegistrar={},compilationPeerData={},codeFragmentMappings=<redacted>)", chunkRegistrar, compilationPeerData)
         codeFragmentMappings: CodeFragmentMappings?
     ): Map<KaModule, ChunkToCompile> {
         for ([module, files] in compilationPeerData.peers) {
@@ -461,6 +494,7 @@ internal class KaFirCompilerFacility(
          * The [module] parameter is used for optimization, and it corresponds to [LLResolutionFacade.getModule] called on the [file].
          */
         fun submit(file: KtFile, module: KaModule) {
+			log.debug(">>> Entering submit(file={},module={})", file, module)
             val chunkKind = when (module) {
                 originalMainModule -> ChunkKind.MAIN
                 originalMainContextModule -> ChunkKind.CONTEXT
@@ -468,8 +502,10 @@ internal class KaFirCompilerFacility(
             }
 
             val attachPrecompiledBinaries = shouldAttachPrecompiledBinaries(file)
+			log.debug("<<< Exiting submit(file={},module={})", file, module)
 
             fun register(spec: ChunkSpec, file: KtFile, alwaysAttachFile: Boolean = false) {
+				log.debug(">>> Entering register(spec={},file={},alwaysAttachFile={})", spec, file, alwaysAttachFile)
                 val chunkSpec = submittedChunks.getOrPut(spec, ::LinkedHashSet)
 
                 // Even if precompiled binaries should be attached instead of source files, still attach dangling files.
@@ -477,6 +513,7 @@ internal class KaFirCompilerFacility(
                 if (alwaysAttachFile || !attachPrecompiledBinaries) {
                     chunkSpec.add(file)
                 }
+				log.debug("<<< Exiting register(spec={},file={},alwaysAttachFile={})", spec, file, alwaysAttachFile)
             }
 
             when {
@@ -532,6 +569,7 @@ internal class KaFirCompilerFacility(
         }
 
         private fun shouldAttachPrecompiledBinaries(file: KtFile): Boolean {
+			log.debug(">>> Entering shouldAttachPrecompiledBinaries(file={})", file)
             if (file is KtCodeFragment) {
                 val contextFile = file.context?.containingFile
                 return if (contextFile is KtFile) shouldAttachPrecompiledBinaries(contextFile) else false
@@ -539,6 +577,7 @@ internal class KaFirCompilerFacility(
 
             // Support for debugging in the Kotlin compiler repository.
             // There, the 'kotlin-stdlib' comes as a source, and compiling it is non-trivial and inefficient.
+			log.debug("<<< Exiting shouldAttachPrecompiledBinaries(file={})", file)
             return USE_STDLIB_BUILD_OUTPUT && file.packageFqName.startsWith(StandardNames.BUILT_INS_PACKAGE_FQ_NAME)
         }
 
@@ -555,10 +594,12 @@ internal class KaFirCompilerFacility(
         private val moduleCache = HashMap<KaModule, KaModule>()
 
         private fun substitute(module: KaModule): KaModule {
+			log.debug(">>> Entering substitute(module={})", module)
             require(module !is KaDanglingFileModule) { "Compilation of nested dangling file modules is not supported" }
 
             return moduleCache.computeIfAbsent(module) { module ->
                 if (module.targetPlatform.isCommon()) {
+			log.debug("<<< Exiting substitute(module={})", module)
                     module.implementingJvmModule ?: module
                 } else {
                     module
@@ -573,6 +614,7 @@ internal class KaFirCompilerFacility(
          * Other chunks generally follow the order of file submission.
          */
         fun computeChunks(): Map<KaModule, ChunkToCompile> {
+			log.debug(">>> Entering computeChunks()")
             val [mainChunks, otherChunks] = submittedChunks.entries.partition { it.key.kind == ChunkKind.MAIN }
             val result = LinkedHashMap<KaModule, ChunkToCompile>()
 
@@ -587,7 +629,9 @@ internal class KaFirCompilerFacility(
             val fileSubstitutions = HashMap<KtFile, KtFile>()
 
             tailrec fun mapModule(originalModule: KaModule): KaModule? {
+				log.debug(">>> Entering mapModule(originalModule={})", originalModule)
                 if (originalModule is KaDanglingFileModule) {
+				log.debug("<<< Exiting mapModule(originalModule={})", originalModule)
                     return mapModule(originalModule.contextModule)
                 }
                 return moduleSubstitutions[originalModule]
@@ -597,6 +641,7 @@ internal class KaFirCompilerFacility(
              * Create a new multi-file dangling file module, containing copies of [files], with the specified [contextModule].
              */
             fun appendDanglingChunk(spec: ChunkSpec, files: List<KtFile>) {
+				log.debug(">>> Entering appendDanglingChunk(spec={},files={})", spec, files)
                 val newFiles = buildList(files.size) {
                     for (file in files) {
                         val fileCopy = createFileCopy(file, fileSubstitutions)
@@ -606,6 +651,7 @@ internal class KaFirCompilerFacility(
                 }
 
                 val mainFile = if (spec.kind == ChunkKind.MAIN) {
+					log.debug("<<< Exiting appendDanglingChunk(spec={},files={})", spec, files)
                     val mainFileIndex = files.indexOf(originalMainFile)
                     check(mainFileIndex >= 0) { "Main file is not submitted" }
                     newFiles[mainFileIndex]
@@ -629,6 +675,7 @@ internal class KaFirCompilerFacility(
             }
 
             fun process(entries: List<Map.Entry<ChunkSpec, Set<KtFile>>>) {
+				log.debug(">>> Entering process(entries={})", entries)
                 for ([spec, files] in entries) {
                     if (spec.isDanglingChild) {
                         // Creation of the new dangling file module is explicitly requested.
@@ -636,6 +683,7 @@ internal class KaFirCompilerFacility(
                     } else {
                         val hasCodeFragments = files.any { it is KtCodeFragment }
 
+						log.debug("<<< Exiting process(entries={})", entries)
                         val mainFile = if (spec.kind == ChunkKind.MAIN) {
                             check(originalMainFile in files) { "Main file is not submitted" }
                             originalMainFile
@@ -660,13 +708,16 @@ internal class KaFirCompilerFacility(
             process(otherChunks)
             process(mainChunks)
 
+			log.debug("<<< Exiting computeChunks()")
             return result
         }
 
         fun createDanglingFileModule(newFiles: List<KtFile>, contextModule: KaModule): KaDanglingFileModule {
+			log.debug(">>> Entering createDanglingFileModule(newFiles={},contextModule={})", newFiles, contextModule)
             val baseModule = KaDanglingFileModuleImpl(newFiles, contextModule, KaDanglingFileResolutionMode.PREFER_SELF)
 
             if (!contextModule.targetPlatform.isJvm()) {
+			log.debug("<<< Exiting createDanglingFileModule(newFiles={},contextModule={})", newFiles, contextModule)
                 return createJvmDanglingFileModule(baseModule, contextModule)
             }
 
@@ -680,6 +731,7 @@ internal class KaFirCompilerFacility(
          * common declarations. However, in cases when there is no JVM module at all, we have to create one.
          */
         private fun createJvmDanglingFileModule(baseModule: KaDanglingFileModule, contextModule: KaModule): KaDanglingFileModule {
+			log.debug(">>> Entering createJvmDanglingFileModule(baseModule={},contextModule={})", baseModule, contextModule)
             val dependentSourceModules = KotlinModuleDependentsProvider.getInstance(project)
                 .getTransitiveDependents(contextModule)
                 .asSequence()
@@ -688,6 +740,7 @@ internal class KaFirCompilerFacility(
                 .sortedBy { it.name }
                 .toList()
 
+			val __logStart = System.currentTimeMillis()
             val minimalJvmTarget = dependentSourceModules
                 .asSequence()
                 .flatMap { it.targetPlatform.componentPlatforms }
@@ -695,6 +748,7 @@ internal class KaFirCompilerFacility(
                 .mapNotNull { it.targetPlatformVersion as? JvmTarget }
                 .sortedBy { it.majorVersion }
                 .firstOrNull()
+				log.info("createJvmDanglingFileModule(baseModule,contextModule)={},{}: database query executed in {} ms", baseModule, contextModule, (System.currentTimeMillis() - __logStart))
 
             // Check in which JVM modules the context module is used and pick the lowest JVM target,
             // so it is compatible with all usages.
@@ -715,6 +769,7 @@ internal class KaFirCompilerFacility(
                 override val directRegularDependencies: List<KaModule>
                     get() = newDependencies
             }
+			log.debug("<<< Exiting createJvmDanglingFileModule(baseModule={},contextModule={})", baseModule, contextModule)
         }
 
         /**
@@ -722,6 +777,7 @@ internal class KaFirCompilerFacility(
          * These would be (at least some of the) dependencies of the JVM counterpart of the [contextModule] itself.
          */
         private fun collectJvmImplementationSourceDependencies(contextModule: KaModule): Sequence<KaSourceModule> {
+			log.debug(">>> Entering collectJvmImplementationSourceDependencies(contextModule={})", contextModule)
             return sequence {
                 val processedModules = HashSet<KaModule>()
 
@@ -751,6 +807,7 @@ internal class KaFirCompilerFacility(
                     }
                 }
             }
+			log.debug("<<< Exiting collectJvmImplementationSourceDependencies(contextModule={})", contextModule)
         }
 
         /**
@@ -758,6 +815,7 @@ internal class KaFirCompilerFacility(
          * The goal is to figure out what dependencies should be provided instead of the dependency to a common module.
          */
         private fun mergeJvmImplementationBinaryDependencies(dependentSourceModules: List<KaSourceModule>): Sequence<KaLibraryModule> {
+			log.debug(">>> Entering mergeJvmImplementationBinaryDependencies(dependentSourceModules={})", dependentSourceModules)
             return sequence {
                 val dependentModuleDependencies = dependentSourceModules
                     .map { collectJvmImplementationBinaryDependencies(it) }
@@ -774,6 +832,7 @@ internal class KaFirCompilerFacility(
                         // Pick the first SDK for now.
                         // In the scope of KT-77426, this should become customizable.
                         sdkModule = dependencies.firstOrNull { it.isSdk }
+						log.debug("mergeJvmImplementationBinaryDependencies(dependentSourceModules={}): sdkModule → {}", dependentSourceModules, sdkModule)
                     }
 
                     if (isFirst) {
@@ -791,12 +850,14 @@ internal class KaFirCompilerFacility(
                 yieldIfNotNull(sdkModule)
                 yieldAll(commonBinaryDependencies)
             }
+			log.debug("<<< Exiting mergeJvmImplementationBinaryDependencies(dependentSourceModules={})", dependentSourceModules)
         }
 
         /**
          * Collect JVM binary module dependencies of the given [contextModule], including transitive dependencies.
          */
         private fun collectJvmImplementationBinaryDependencies(contextModule: KaModule): Sequence<KaLibraryModule> {
+			log.debug(">>> Entering collectJvmImplementationBinaryDependencies(contextModule={})", contextModule)
             return sequence {
                 val processedModules = HashSet<KaModule>()
 
@@ -820,9 +881,11 @@ internal class KaFirCompilerFacility(
                     }
                 }
             }
+			log.debug("<<< Exiting collectJvmImplementationBinaryDependencies(contextModule={})", contextModule)
         }
 
         private fun createFilesToCompile(files: Collection<KtFile>): List<FileToCompile> {
+			log.debug(">>> Entering createFilesToCompile(files={})", files)
             return buildList {
                 for (file in files) {
                     val firFile = if (file == originalMainFile) originalMainFirFile else getFullyResolvedFirFile(file)
@@ -832,6 +895,7 @@ internal class KaFirCompilerFacility(
                 // Code fragments must go after all context files so the backend works correctly
                 sortBy { it.ktFile is KtCodeFragment }
             }
+			log.debug("<<< Exiting createFilesToCompile(files={})", files)
         }
 
         /**
@@ -841,6 +905,7 @@ internal class KaFirCompilerFacility(
          * File content in substitution key-value pairs must be identical.
          */
         private fun createFileCopy(file: KtFile, fileSubstitutions: Map<KtFile, KtFile>): KtFile {
+			log.debug(">>> Entering createFileCopy(file={},fileSubstitutions={})", file, fileSubstitutions)
             val newName = file.name
             val newText = file.text
 
@@ -853,14 +918,19 @@ internal class KaFirCompilerFacility(
                     is KtTypeCodeFragment -> KtTypeCodeFragment(project, newName, newText, newContext)
                     else -> error("Unsupported code fragment type: " + file.javaClass.name)
                 }
+				log.debug(">>> Entering getFullyResolvedFirFile(file={})", file)
+				log.debug("<<< Exiting getFullyResolvedFirFile(file={})", file)
             }
 
+			log.debug("<<< Exiting createFileCopy(file={},fileSubstitutions={})", file, fileSubstitutions)
             return KtPsiFactory(project).createPhysicalFile(newName, newText)
         }
 
         private fun substituteContext(context: PsiElement?, fileSubstitutions: Map<KtFile, KtFile>): PsiElement? {
+			log.debug(">>> Entering substituteContext(context={},fileSubstitutions={})", context, fileSubstitutions)
             val containingFile = context?.containingFile ?: return context
             val substitutedFile = fileSubstitutions[containingFile] ?: return context
+			log.debug("<<< Exiting substituteContext(context={},fileSubstitutions={})", context, fileSubstitutions)
             return PsiTreeUtil.findSameElementInCopy(context, substitutedFile)
         }
     }
@@ -876,6 +946,7 @@ internal class KaFirCompilerFacility(
         diagnosticsCollector: BaseDiagnosticsCollector,
         compiledCodeProvider: CompiledCodeProvider,
     ): KaCompilationResult {
+		log.debug(">>> Entering runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={})", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider)
         val matchingClassNames = mutableSetOf<String>()
 
         val classBuilderFactory = KaClassBuilderFactory.create(
@@ -885,6 +956,8 @@ internal class KaFirCompilerFacility(
 
                 // Synthetic classes often don't have a source element attached, so judging whether the class should stay is hard
                 if (chunk.mainFile == null || file == chunk.mainFile) {
+					log.debug("runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={}): compiledClassHandler → {}", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider, compiledClassHandler)
+					log.debug("runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={}): delegateFactory → {}", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider, delegateFactory)
                     // If any nested class matches the filter, the outer class should also match it.
                     // We can meet false positives here: it's OK as it's better than to filter out a required class by a mistake.
                     val topLevelClassName = className.substringBefore('$')
@@ -903,6 +976,9 @@ internal class KaFirCompilerFacility(
             diagnosticReporter = diagnosticsCollector,
             compiledCodeProvider = compiledCodeProvider
         )
+		log.debug("runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={}): generateDeclaredClassFilter → {}", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider, generateDeclaredClassFilter)
+		log.debug("runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={}): diagnosticReporter → {}", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider, diagnosticReporter)
+		log.debug("runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={}): jvmBackendClassResolver → {}", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider, jvmBackendClassResolver)
 
         ProgressManager.checkCanceled()
 
@@ -918,7 +994,9 @@ internal class KaFirCompilerFacility(
         codegenFactory.generateModule(generationState, backendInput)
 
         fun isMatchingRelativeClassPath(path: String): Boolean {
+			log.debug(">>> Entering isMatchingRelativeClassPath(path={})", path)
             val className = path.takeIf { it.endsWith(".class", ignoreCase = true) }?.dropLast(".class".length) ?: return false
+			log.debug("<<< Exiting isMatchingRelativeClassPath(path={})", path)
             return className in matchingClassNames || matchingClassNames.any { className.startsWith("$it$") }
         }
 
@@ -944,10 +1022,12 @@ internal class KaFirCompilerFacility(
             compiledFiles,
             capturedValues,
             canBeCached = codeFragmentMappings?.reifiedTypeParametersMapping.isNullOrEmpty()
+		log.debug("<<< Exiting runJvmIrCodeGen(chunk={},fir2IrResult={},configuration={},options={},codeFragmentMappings=<redacted>,codegenFactory={},generateClassFilter={},diagnosticsCollector={},compiledCodeProvider={})", chunk, fir2IrResult, configuration, options, codegenFactory, generateClassFilter, diagnosticsCollector, compiledCodeProvider)
         )
     }
 
     private fun getIrGenerationExtensions(module: KaModule): List<IrGenerationExtension> {
+		log.debug(">>> Entering getIrGenerationExtensions(module={})", module)
         val projectExtensions = project.extensionArea
             .getExtensionPoint<IrGenerationExtension>(IrGenerationExtension.name)
             .extensionList
@@ -961,6 +1041,7 @@ internal class KaFirCompilerFacility(
             ?.getRegisteredExtensions(unwrappedModule, IrGenerationExtension)
             .orEmpty()
 
+		log.debug("<<< Exiting getIrGenerationExtensions(module={})", module)
         return moduleExtensions + projectExtensions
     }
 
@@ -974,6 +1055,7 @@ internal class KaFirCompilerFacility(
         contextDeclarationCache: CodeFragmentContextDeclarationCache?,
         disabledIrExtensions: List<Class<out IrGenerationExtension>>,
     ): KaCompilationResult {
+		log.debug(">>> Entering compileChunk(module={},chunk={},options={},codeFragmentMappings=<redacted>,generateClassFilter={},compiledCodeProvider={},contextDeclarationCache={},disabledIrExtensions={})", module, chunk, options, generateClassFilter, compiledCodeProvider, contextDeclarationCache, disabledIrExtensions)
         val session = resolutionFacade.sessionProvider.getResolvableSession(module)
         val configuration = options.configuration.copy().apply {
             put(CommonConfigurationKeys.USE_FIR, true)
@@ -1012,6 +1094,9 @@ internal class KaFirCompilerFacility(
             irGeneratorExtensions = irGeneratorExtensions,
             commonMemberStorage = commonMemberStorage
         )
+		log.debug("compileChunk(module={},chunk={},options={},codeFragmentMappings=<redacted>,generateClassFilter={},compiledCodeProvider={},contextDeclarationCache={},disabledIrExtensions={}): firFiles → {}", module, chunk, options, generateClassFilter, compiledCodeProvider, contextDeclarationCache, disabledIrExtensions, firFiles)
+		log.debug("compileChunk(module={},chunk={},options={},codeFragmentMappings=<redacted>,generateClassFilter={},compiledCodeProvider={},contextDeclarationCache={},disabledIrExtensions={}): effectiveConfiguration → {}", module, chunk, options, generateClassFilter, compiledCodeProvider, contextDeclarationCache, disabledIrExtensions, effectiveConfiguration)
+		log.debug("compileChunk(module={},chunk={},options={},codeFragmentMappings=<redacted>,generateClassFilter={},compiledCodeProvider={},contextDeclarationCache={},disabledIrExtensions={}): diagnosticReporter → {}", module, chunk, options, generateClassFilter, compiledCodeProvider, contextDeclarationCache, disabledIrExtensions, diagnosticReporter)
 
         val convertedMapping = codeFragmentMappings?.reifiedTypeParametersMapping.orEmpty().entries.associate { [firTypeParam, coneType] ->
             val irTypeParam = fir2IrResult.components.classifierStorage.getIrTypeParameterSymbol(firTypeParam, ConversionTypeOrigin.DEFAULT)
@@ -1075,6 +1160,7 @@ internal class KaFirCompilerFacility(
             contextDeclarationCache?.initialize(commonMemberStorage, evaluatorData)
         }
 
+		log.debug("<<< Exiting compileChunk(module={},chunk={},options={},codeFragmentMappings=<redacted>,generateClassFilter={},compiledCodeProvider={},contextDeclarationCache={},disabledIrExtensions={})", module, chunk, options, generateClassFilter, compiledCodeProvider, contextDeclarationCache, disabledIrExtensions)
         return result
     }
 
@@ -1087,6 +1173,7 @@ internal class KaFirCompilerFacility(
         irGeneratorExtensions: List<IrGenerationExtension>,
         commonMemberStorage: Fir2IrCommonMemberStorage
     ): Fir2IrActualizedResult {
+		log.debug(">>> Entering runFir2Ir(session={},firFiles={},fir2IrExtensions={},diagnosticReporter={},effectiveConfiguration={},irGeneratorExtensions={},commonMemberStorage={})", session, firFiles, fir2IrExtensions, diagnosticReporter, effectiveConfiguration, irGeneratorExtensions, commonMemberStorage)
         val fir2IrConfiguration =
             Fir2IrConfiguration.forAnalysisApi(effectiveConfiguration, session.languageVersionSettings, diagnosticReporter)
         val frontendOutput = AllModulesFrontendOutput(listOf(SingleModuleFrontendOutput(session, session.getScopeSession(), firFiles)))
@@ -1112,11 +1199,13 @@ internal class KaFirCompilerFacility(
                 )
             },
             commonMemberStorage = commonMemberStorage
+		log.debug("<<< Exiting runFir2Ir(session={},firFiles={},fir2IrExtensions={},diagnosticReporter={},effectiveConfiguration={},irGeneratorExtensions={},commonMemberStorage={})", session, firFiles, fir2IrExtensions, diagnosticReporter, effectiveConfiguration, irGeneratorExtensions, commonMemberStorage)
         )
     }
 
     @OptIn(UnsafeDuringIrConstructionAPI::class)
     private fun computeAdditionalCodeFragmentMapping(descriptor: IrBasedDeclarationDescriptor<*>): KaCodeFragmentCapturedValue? {
+		log.debug(">>> Entering computeAdditionalCodeFragmentMapping(descriptor={})", descriptor)
         val owner = descriptor.owner
 
         if (descriptor is IrBasedReceiverParameterDescriptor && owner is IrValueParameter) {
@@ -1175,6 +1264,7 @@ internal class KaFirCompilerFacility(
 
         if (descriptor is IrBasedValueParameterDescriptor && owner is IrValueParameter) {
             val name = owner.name
+		log.debug("<<< Exiting computeAdditionalCodeFragmentMapping(descriptor={})", descriptor)
             return KaCodeFragmentCapturedValue.Local(name, isMutated = false, isCrossingInlineBounds = true, depthRelativeToCurrentFrame = 0)
         }
 
@@ -1182,8 +1272,10 @@ internal class KaFirCompilerFacility(
     }
 
     private fun getFullyResolvedFirFile(file: KtFile): FirFile {
+		log.debug(">>> Entering getFullyResolvedFirFile(file={})", file)
         val firFile = file.getOrBuildFirFile(resolutionFacade)
         firFile.lazyResolveToPhaseRecursively(FirResolvePhase.BODY_RESOLVE)
+		log.debug("<<< Exiting getFullyResolvedFirFile(file={})", file)
         return firFile
     }
 
@@ -1263,6 +1355,7 @@ internal class KaFirCompilerFacility(
             injectedValues
         )
 
+		log.debug("<<< Exiting computeCodeFragmentMappings(mainFirFile={},resolutionFacade={},codeFragmentClassName=<redacted>,codeFragmentMethodName={},reifiedTypeParametersMapping=<redacted>,inlineLambdaParametersMapping=<redacted>)", mainFirFile, resolutionFacade, codeFragmentMethodName)
         return CodeFragmentMappings(
             capturedValues,
             capturedData.files,
@@ -1284,6 +1377,7 @@ internal class KaFirCompilerFacility(
             codeFragmentMappings.injectedValues.associateBy { CodeFragmentCapturedId(it.symbol) }
 
         fun invoke(calleeReference: FirReference, conversionScope: Fir2IrConversionScope): InjectedValue? {
+			log.debug(">>> Entering invoke(calleeReference={},conversionScope={})", calleeReference, conversionScope)
             val irFile = conversionScope.containingFileIfAny()
             val psiFile = (irFile?.fileEntry as? PsiIrFileEntry)?.psiFile
 
@@ -1298,10 +1392,12 @@ internal class KaFirCompilerFacility(
                     is FirTypeParameterSymbol, is FirTypeAliasSymbol -> errorWithFirSpecificEntries(
                         message = "Unexpected FirThisOwnerSymbol ${calleeReference::class.simpleName}", fir = boundSymbol.fir
                     )
+					log.debug("invoke(calleeReference={},conversionScope={}): message → {}", calleeReference, conversionScope, message)
                     null -> null
                 }
                 else -> calleeReference.toResolvedSymbol<FirBasedSymbol<*>>()?.let { CodeFragmentCapturedId(it) }
             }
+			log.debug("<<< Exiting invoke(calleeReference={},conversionScope={})", calleeReference, conversionScope)
             return injectedValueMapping[id]
         }
     }
@@ -1316,12 +1412,14 @@ internal class KaFirCompilerFacility(
          * asking.
          */
         override fun isAccessorWithExplicitImplementation(accessor: IrSimpleFunction): Boolean {
+			log.debug(">>> Entering isAccessorWithExplicitImplementation(accessor={})", accessor)
             if (accessor is AbstractFir2IrLazyDeclaration<*>) {
                 val fir = accessor.fir
                 if (fir is FirFunction && fir.hasBody) {
                     return true
                 }
             }
+			log.debug("<<< Exiting isAccessorWithExplicitImplementation(accessor={})", accessor)
             return false
         }
     }
@@ -1335,7 +1433,9 @@ internal class KaFirCompilerFacility(
         private val contextDeclarationCache: CodeFragmentContextDeclarationCache?,
     ) : Fir2IrExtensions by delegate {
         override fun preserveLocalScope(symbol: IrSymbol, cache: Fir2IrScopeCache) {
+			log.debug(">>> Entering preserveLocalScope(symbol={},cache={})", symbol, cache)
             contextDeclarationCache?.registerLocalScope(symbol, cache)
+			log.debug("<<< Exiting preserveLocalScope(symbol={},cache={})", symbol, cache)
         }
     }
 
@@ -1349,14 +1449,20 @@ internal class KaFirCompilerFacility(
         private val inlineLambdaParametersMapping: Map<FirValueParameterSymbol, FirExpression>,
     ) : Fir2IrExtensions by delegate {
         override fun findInjectedValue(calleeReference: FirReference, conversionScope: Fir2IrConversionScope): InjectedValue? {
+			log.debug(">>> Entering findInjectedValue(calleeReference={},conversionScope={})", calleeReference, conversionScope)
+			log.debug("<<< Exiting findInjectedValue(calleeReference={},conversionScope={})", calleeReference, conversionScope)
             return injectedValueProvider?.invoke(calleeReference, conversionScope)
         }
 
         override fun codeFragmentConversionData(fragment: FirCodeFragment): CodeFragmentConversionData {
+			log.debug(">>> Entering codeFragmentConversionData(fragment={})", fragment)
+			log.debug("<<< Exiting codeFragmentConversionData(fragment={})", fragment)
             return injectedValueProvider?.conversionData ?: errorWithFirSpecificEntries("Conversion data is not provided", fir = fragment)
         }
 
         override fun findInjectedInlineLambdaArgument(parameter: FirValueParameterSymbol): FirExpression? {
+			log.debug(">>> Entering findInjectedInlineLambdaArgument(parameter={})", parameter)
+			log.debug("<<< Exiting findInjectedInlineLambdaArgument(parameter={})", parameter)
             return inlineLambdaParametersMapping[parameter]
         }
 
@@ -1369,23 +1475,30 @@ internal class KaFirCompilerFacility(
         private val filesWithInlinedClasses = inlinedClasses.mapTo(mutableSetOf()) { it.containingKtFile }
 
         override fun shouldGeneratePackagePart(ktFile: KtFile): Boolean {
+			log.debug(">>> Entering shouldGeneratePackagePart(ktFile={})", ktFile)
+			log.debug("<<< Exiting shouldGeneratePackagePart(ktFile={})", ktFile)
             return ktFile in files || ktFile in filesWithInlinedClasses
         }
 
         override fun shouldGenerateClass(processingClassOrObject: KtClassOrObject): Boolean {
+			log.debug(">>> Entering shouldGenerateClass(processingClassOrObject={})", processingClassOrObject)
+			log.debug("<<< Exiting shouldGenerateClass(processingClassOrObject={})", processingClassOrObject)
             return processingClassOrObject.containingKtFile in files ||
                     processingClassOrObject is KtObjectDeclaration && processingClassOrObject in inlinedClasses
         }
     }
 
     private fun createJvmIrCodegenFactory(configuration: CompilerConfiguration, evaluatorData: JvmEvaluatorData?): JvmIrCodegenFactory {
+		log.debug(">>> Entering createJvmIrCodegenFactory(configuration={},evaluatorData={})", configuration, evaluatorData)
         val ideCodegenSettings = JvmIrCodegenFactory.IdeCodegenSettings(
             shouldStubAndNotLinkUnboundSymbols = true,
 
             // Compilation state acts as an in-out container for captured type parameter and local function mappings
             evaluatorData = evaluatorData
         )
+		log.debug("createJvmIrCodegenFactory(configuration={},evaluatorData={}): shouldStubAndNotLinkUnboundSymbols → {}", configuration, evaluatorData, shouldStubAndNotLinkUnboundSymbols)
 
+		log.debug("<<< Exiting createJvmIrCodegenFactory(configuration={},evaluatorData={})", configuration, evaluatorData)
         return JvmIrCodegenFactory(
             configuration,
             ideCodegenSettings = ideCodegenSettings,
@@ -1394,6 +1507,7 @@ internal class KaFirCompilerFacility(
 }
 
 private fun createPlatformActualizer(customActualizer: KaCompilerFacilityModuleActualizer?): LLPlatformActualizer {
+	log.debug(">>> Entering createPlatformActualizer(customActualizer={})", customActualizer)
     val platformKind = ImplementationPlatformKind.JVM
 
     if (customActualizer != null) {
@@ -1401,6 +1515,7 @@ private fun createPlatformActualizer(customActualizer: KaCompilerFacilityModuleA
             val actualModule = customActualizer.actualize(module, KaCompilationTarget.JVM)
             if (actualModule != null) {
                 val actualPlatform = actualModule.targetPlatform
+				log.debug("<<< Exiting createPlatformActualizer(customActualizer={})", customActualizer)
                 val actualPlatformKind = ImplementationPlatformKind.fromTargetPlatform(actualPlatform)
                 check(actualPlatformKind == platformKind) {
                     "Expected platform kind $platformKind, got $actualPlatformKind from the platform $actualPlatform"
@@ -1415,6 +1530,7 @@ private fun createPlatformActualizer(customActualizer: KaCompilerFacilityModuleA
 
 private class KaFirDependencyCompiledCodeProvider(val cache: Map<String, ByteArray>) : CompiledCodeProvider {
     override fun getClassBytes(className: String): ByteArray? {
+		log.debug("<<< Exiting getClassBytes(className=<redacted>)")
         return cache[className]
     }
 }
@@ -1441,10 +1557,12 @@ private class SyntaxErrorReportingVisitor(
         get() = Collections.unmodifiableList(collectedDiagnostics)
 
     override fun visitErrorElement(element: PsiErrorElement) {
+		log.debug(">>> Entering visitErrorElement(element={})", element)
         collectedDiagnostics += ConeSyntaxDiagnostic(element.errorDescription)
             .toFirDiagnostics(useSiteSession, KtRealPsiSourceElement(element), callOrAssignmentSource = null)
             .map { diagnosticConverter(it as KtPsiDiagnostic) }
 
         super.visitErrorElement(element)
+		log.debug("<<< Exiting visitErrorElement(element={})", element)
     }
 }

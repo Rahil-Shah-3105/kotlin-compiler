@@ -34,6 +34,7 @@ import org.jetbrains.kotlin.psi.KtUserType
 import org.jetbrains.kotlin.psi.KtWhenConditionIsPattern
 import org.jetbrains.kotlin.psi.psiUtil.unwrapNullability
 import org.jetbrains.kotlin.utils.exceptions.requireWithAttachment
+import org.slf4j.LoggerFactory
 
 /**
  * Compares [existingCall] and [candidateCall] by their dispatch and extension receivers,
@@ -42,7 +43,9 @@ import org.jetbrains.kotlin.utils.exceptions.requireWithAttachment
  * It allows one to check whether [candidateCall] is actually resolved through same way as [existingCall].
  */
 internal fun areReceiversEquivalent(existingCall: FirQualifiedAccessExpression, candidateCall: Candidate): Boolean {
+	private val log = LoggerFactory.getLogger(referenceShortenerUtils::class.java)
     val existingExtensionSymbol = existingCall.extensionReceiver?.boundSymbolForReceiverExpression()
+	log.debug(">>> Entering areReceiversEquivalent(existingCall={},candidateCall={})", existingCall, candidateCall)
     val candidateExtensionSymbol = candidateCall.chosenExtensionReceiverExpression()?.boundSymbolForReceiverExpression()
 
     if (existingExtensionSymbol != candidateExtensionSymbol) return false
@@ -55,6 +58,7 @@ internal fun areReceiversEquivalent(existingCall: FirQualifiedAccessExpression, 
     val existingDispatchReceiver = existingCall.dispatchReceiver?.boundSymbolForReceiverExpression()
     val candidateDispatchReceiver = candidateCall.dispatchReceiverExpression()?.boundSymbolForReceiverExpression()
 
+	log.debug("<<< Exiting areReceiversEquivalent(existingCall={},candidateCall={})", existingCall, candidateCall)
     return existingDispatchReceiver == candidateDispatchReceiver
 }
 
@@ -65,6 +69,7 @@ internal fun areReceiversEquivalent(existingCall: FirQualifiedAccessExpression, 
  * It may be a class, an object, an anonymous function with extension receiver, and so on.
  */
 private fun FirExpression.boundSymbolForReceiverExpression(): FirBasedSymbol<*>? = when (this) {
+	log.debug(">>> Entering boundSymbolForReceiverExpression()")
     is FirThisReceiverExpression -> {
         val boundSymbol = calleeReference.boundSymbol
         requireWithAttachment(
@@ -87,18 +92,21 @@ private fun FirExpression.boundSymbolForReceiverExpression(): FirBasedSymbol<*>?
     }
 
     else -> null
+	log.debug("<<< Exiting boundSymbolForReceiverExpression()")
 }
 
 private fun resolvesToSameStaticMethods(
     existingCall: FirQualifiedAccessExpression,
     candidateCall: Candidate,
 ): Boolean {
+	log.debug(">>> Entering resolvesToSameStaticMethods(existingCall={},candidateCall={})", existingCall, candidateCall)
     val existingSymbol = existingCall.calleeReference.symbol ?: return false
     val candidateSymbol = candidateCall.symbol
 
     if (existingSymbol != candidateSymbol) return false
 
     val referencedDeclaration = existingSymbol.fir
+	log.debug("<<< Exiting resolvesToSameStaticMethods(existingCall={},candidateCall={})", existingCall, candidateCall)
     return referencedDeclaration is FirMemberDeclaration && referencedDeclaration.isStatic
 }
 
@@ -147,6 +155,7 @@ internal val FirResolvedTypeRef.correspondingTypePsi: KtUserType?
  * of any type-operator call.
  */
 internal fun FirResolvedTypeRef.enclosingTypeOperatorCall(resolutionFacade: LLResolutionFacade): FirTypeOperatorCall? {
+	log.debug(">>> Entering enclosingTypeOperatorCall(resolutionFacade={})", resolutionFacade)
     val typeReference = correspondingTypePsi?.parentOfType<KtTypeReference>() ?: return null
 
     val operatorPsi = when (val typeReferenceParent = typeReference.parent) {
@@ -156,5 +165,6 @@ internal fun FirResolvedTypeRef.enclosingTypeOperatorCall(resolutionFacade: LLRe
         else -> return null
     }
 
+	log.debug("<<< Exiting enclosingTypeOperatorCall(resolutionFacade={})", resolutionFacade)
     return operatorPsi.getOrBuildFir(resolutionFacade) as? FirTypeOperatorCall
 }

@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.fir.backend.jvm.FirJvmTypeMapper
 import org.jetbrains.kotlin.fir.backend.jvm.jvmTypeMapper
 import org.jetbrains.kotlin.platform.has
 import org.jetbrains.kotlin.platform.jvm.JvmPlatform
+import org.slf4j.LoggerFactory
 
 /**
  * Creates a [FirJvmTypeMapper] for the given [analysisSession].
@@ -18,9 +19,12 @@ import org.jetbrains.kotlin.platform.jvm.JvmPlatform
  * be generated for multiplatform source sets.
  */
 internal fun createFirJvmTypeMapper(analysisSession: KaFirSession): FirJvmTypeMapper {
+	private val log = LoggerFactory.getLogger(firJvmTypeMapper::class.java)
     val rootModuleSession = analysisSession.resolutionFacade.useSiteFirSession
+	log.debug(">>> Entering createFirJvmTypeMapper(analysisSession={})", analysisSession)
     return when {
         analysisSession.targetPlatform.has<JvmPlatform>() -> rootModuleSession.jvmTypeMapper
         else -> FirJvmTypeMapper(rootModuleSession)
     }
+	log.debug("<<< Exiting createFirJvmTypeMapper(analysisSession={})", analysisSession)
 }

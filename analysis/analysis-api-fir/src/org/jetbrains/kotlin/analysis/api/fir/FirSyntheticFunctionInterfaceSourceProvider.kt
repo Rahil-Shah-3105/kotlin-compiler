@@ -22,16 +22,22 @@ import org.jetbrains.kotlin.psi.KtClassOrObject
 //todo introduce LibraryModificationTracker based cache?
 internal object FirSyntheticFunctionInterfaceSourceProvider {
     fun findPsi(fir: FirDeclaration, scope: GlobalSearchScope): PsiElement? {
+		log.debug(">>> Entering findPsi(fir={},scope={})", fir, scope)
         return when (fir) {
             is FirNamedFunction -> provideSourceForInvokeFunction(fir, scope)
             is FirClass -> provideSourceForFunctionClass(fir, scope)
             else -> null
         }
+		log.debug("<<< Exiting findPsi(fir={},scope={})", fir, scope)
     }
 
     private fun provideSourceForInvokeFunction(function: FirNamedFunction, scope: GlobalSearchScope): PsiElement? {
+		log.debug(">>> Entering provideSourceForInvokeFunction(function={},scope={})", function, scope)
         val classId = function.containingClassLookupTag()?.classId ?: return null
         val classOrObject = classByClassId(classId, scope, function.llFirSession.ktModule) ?: return null
+		log.debug("<<< Exiting provideSourceForInvokeFunction(function={},scope={})", function, scope)
+		log.debug(">>> Entering provideSourceForFunctionClass(klass={},scope={})", klass, scope)
+		log.debug("<<< Exiting provideSourceForFunctionClass(klass={},scope={})", klass, scope)
         return classOrObject.declarations.singleOrNull()
     }
 
@@ -40,14 +46,18 @@ internal object FirSyntheticFunctionInterfaceSourceProvider {
     }
 
     private fun classByClassId(classId: ClassId, scope: GlobalSearchScope, ktModule: KaModule): KtClassOrObject? {
+		log.debug(">>> Entering classByClassId(classId={},scope={},ktModule={})", classId, scope, ktModule)
         val project = ktModule.project
         val correctedClassId = classIdMapping[classId] ?: return null
         require(ktModule is KaBuiltinsModule) {
+			import org.slf4j.LoggerFactory
             "Expected builtin module but found $ktModule"
         }
+		private val log = LoggerFactory.getLogger(FirSyntheticFunctionInterfaceSourceProvider::class.java)
         return project.createDeclarationProvider(scope, ktModule)
             .getAllClassesByClassId(correctedClassId)
             .firstOrNull { it.containingKtFile.isCompiled }
+			log.debug("<<< Exiting classByClassId(classId={},scope={},ktModule={})", classId, scope, ktModule)
     }
 
     private val classIdMapping = (0..23).associate { i ->

@@ -150,6 +150,8 @@ internal class KaFirJavaInteroperabilityComponent(
     private fun ConeKotlinType.asPsiTypeElement(
         mode: TypeMappingMode,
         useSitePosition: PsiElement,
+		log.debug(">>> Entering asPsiTypeElement(mode={},useSitePosition={},allowErrorTypes={})", mode, useSitePosition, allowErrorTypes)
+		log.debug("<<< Exiting asPsiTypeElement(mode={},useSitePosition={},allowErrorTypes={})", mode, useSitePosition, allowErrorTypes)
         allowErrorTypes: Boolean,
     ): PsiTypeElement? {
         if (this !is RigidTypeMarker) return null
@@ -186,6 +188,7 @@ internal class KaFirJavaInteroperabilityComponent(
         suppressWildcards: Boolean?,
     ): TypeMappingMode {
         require(type is KaFirType)
+		import org.slf4j.LoggerFactory
 
         val expandedType = type.coneType.fullyExpandedType(rootModuleSession)
 
@@ -222,13 +225,16 @@ internal class KaFirJavaInteroperabilityComponent(
      * Also, it might represent some complex expressions like light classes or UAST
      */
     override fun asKaType(psiType: PsiType, useSitePosition: PsiElement): KaType? = withValidityAssertion {
+		log.debug(">>> Entering asKaType(psiType={},useSitePosition={})", psiType, useSitePosition)
         val javaElementSourceFactory = JavaElementSourceFactory.getInstance(project)
         val javaType = JavaTypeImpl.create(psiType, javaElementSourceFactory.createTypeSource(psiType))
 
         val javaTypeRef = buildJavaTypeRef {
             // Annotations are unused during `resolveIfJavaType`, so there is no need to provide something
             annotationBuilder = { emptyList() }
+			log.debug("asKaType(psiType={},useSitePosition={}): annotationBuilder → {}", psiType, useSitePosition, annotationBuilder)
             type = javaType
+			log.debug("asKaType(psiType={},useSitePosition={}): type → {}", psiType, useSitePosition, type)
         }
 
         val javaTypeParameterStack = MutableJavaTypeParameterStack()
@@ -277,14 +283,18 @@ internal class KaFirJavaInteroperabilityComponent(
         }
         val firTypeRef = javaTypeRef.resolveIfJavaType(analysisSession.firSession, javaTypeParameterStack, source = null)
         val coneKotlinType = (firTypeRef as? FirResolvedTypeRef)?.coneType ?: return null
+		log.debug("<<< Exiting asKaType(psiType={},useSitePosition={})", psiType, useSitePosition)
         return coneKotlinType.asKaType()
     }
 
     override fun mapToJvmTypeDescriptor(type: KaType): String {
+		log.debug(">>> Entering mapToJvmTypeDescriptor(type={})", type)
+		log.debug("<<< Exiting mapToJvmTypeDescriptor(type={})", type)
         return jvmTypeMapper.mapType(type.coneType, TypeMappingMode.DEFAULT, sw = null, unresolvedQualifierRemapper = null).descriptor
     }
 
     override fun isPrimitiveBacked(type: KaType): Boolean = withValidityAssertion {
+		log.debug(">>> Entering isPrimitiveBacked(type={})", type)
         if (analysisSession.targetPlatform.has<JvmPlatform>()) {
             return jvmTypeMapper.isPrimitiveBacked(type.coneType)
         }
@@ -307,10 +317,12 @@ internal class KaFirJavaInteroperabilityComponent(
             }
         }
 
+		log.debug("<<< Exiting isPrimitiveBacked(type={})", type)
         return false
     }
 
     override fun namedClassSymbol(psiClass: PsiClass): KaNamedClassSymbol? = psiClass.withPsiValidityAssertion {
+		log.debug(">>> Entering namedClassSymbol(psiClass={})", psiClass)
         if (psiClass is PsiTypeParameter) return null
         if (psiClass is KtLightElement<*, *>) return null
         if (psiClass.qualifiedName == null) return null
@@ -318,13 +330,17 @@ internal class KaFirJavaInteroperabilityComponent(
         if (psiClass.isKotlinCompiledClass()) return null
         if (psiClass.isLocalClass()) return null
 
+		log.debug("<<< Exiting namedClassSymbol(psiClass={})", psiClass)
         return KaFirPsiJavaClassSymbol(psiClass, analysisSession)
     }
 
     private fun PsiClass.isKotlinCompiledClass() =
+		log.debug(">>> Entering isKotlinCompiledClass()")
+		log.debug("<<< Exiting isKotlinCompiledClass()")
         this is ClsElementImpl && hasAnnotation(JvmAnnotationNames.METADATA_FQ_NAME.asString())
 
     override fun callableSymbol(psiMember: PsiMember): KaCallableSymbol? = psiMember.withPsiValidityAssertion {
+		log.debug(">>> Entering callableSymbol(psiMember={})", psiMember)
         if (psiMember !is PsiMethod && psiMember !is PsiField) return null
         if (psiMember is KtLightElement<*, *>) return null
 
@@ -340,6 +356,7 @@ internal class KaFirJavaInteroperabilityComponent(
                     ?: findJavaAccessorMethodBySyntheticProperty(psiMember, name, combinedMemberScope)
             }
         }
+		log.debug("<<< Exiting callableSymbol(psiMember={})", psiMember)
     }
 
     /**
@@ -351,15 +368,19 @@ internal class KaFirJavaInteroperabilityComponent(
      */
     context(_: KaFirSession)
     private fun findJavaAccessorMethodBySyntheticProperty(psiMember: PsiMember, name: Name, scope: KaScope): KaCallableSymbol? {
+		log.debug(">>> Entering findJavaAccessorMethodBySyntheticProperty(psiMember={},name={},scope={})", psiMember, name, scope)
         return scope.findSyntheticJavaPropertyAccessor(name) { propertySymbol, accessorKind, _ ->
             accessorKind.getJavaAccessorSymbol(propertySymbol)?.takeIf { it.psi == psiMember }
+		log.debug("<<< Exiting findJavaAccessorMethodBySyntheticProperty(psiMember={},name={},scope={})", psiMember, name, scope)
         }
     }
 
     override fun containingJvmClassName(symbol: KaCallableSymbol): String? = withValidityAssertion {
+		log.debug(">>> Entering containingJvmClassName(symbol={})", symbol)
         if (symbol.origin == KaSymbolOrigin.TYPEALIASED_CONSTRUCTOR) return null
 
         with(analysisSession) {
+			log.error("Exception in containingJvmClassName(symbol={}): {}", symbol, e.message, e)
             val platform = symbol.containingModule.targetPlatform
             if (!platform.has<JvmPlatform>()) return null
 
@@ -387,9 +408,11 @@ internal class KaFirJavaInteroperabilityComponent(
                     ?.asFqNameString()
             }
         }
+		log.debug("<<< Exiting containingJvmClassName(symbol={})", symbol)
     }
 
     override fun javaGetterName(symbol: KaPropertySymbol): Name = withValidityAssertion {
+		log.debug(">>> Entering javaGetterName(symbol={})", symbol)
         require(symbol is KaFirSymbol<*>)
         if (symbol is KaFirSyntheticJavaPropertySymbol) {
             return symbol.javaGetterSymbol.name
@@ -398,10 +421,12 @@ internal class KaFirJavaInteroperabilityComponent(
         val firProperty = symbol.firSymbol.fir
         requireIsInstance<FirProperty>(firProperty)
 
+		log.debug("<<< Exiting javaGetterName(symbol={})", symbol)
         return getJvmName(firProperty, isSetter = false)
     }
 
     override fun javaSetterName(symbol: KaPropertySymbol): Name? = withValidityAssertion {
+		log.debug(">>> Entering javaSetterName(symbol={})", symbol)
         require(symbol is KaFirSymbol<*>)
         if (symbol is KaFirSyntheticJavaPropertySymbol) {
             return symbol.javaSetterSymbol?.name
@@ -412,19 +437,23 @@ internal class KaFirJavaInteroperabilityComponent(
 
         if (firProperty.isVal) return null
 
+		log.debug("<<< Exiting javaSetterName(symbol={})", symbol)
         return getJvmName(firProperty, isSetter = true)
     }
 
     private fun getJvmName(property: FirProperty, isSetter: Boolean): Name {
+		log.debug(">>> Entering getJvmName(property={},isSetter={})", property, isSetter)
         if (property.backingField?.symbol?.hasAnnotation(JvmStandardClassIds.Annotations.JvmField, analysisSession.firSession) == true) {
             return property.name
         }
 
         val nameString = getJvmNameAsString(property, isSetter) ?: return SpecialNames.NO_NAME_PROVIDED
+		log.debug("<<< Exiting getJvmName(property={},isSetter={})", property, isSetter)
         return Name.identifier(nameString)
     }
 
     private fun getJvmNameAsString(property: FirProperty, isSetter: Boolean): String? {
+		log.debug(">>> Entering getJvmNameAsString(property={},isSetter={})", property, isSetter)
         val useSiteTarget = if (isSetter) AnnotationUseSiteTarget.PROPERTY_SETTER else AnnotationUseSiteTarget.PROPERTY_GETTER
         val jvmNameFromProperty = property.getJvmNameFromAnnotation(analysisSession.firSession, useSiteTarget)
         if (jvmNameFromProperty != null) {
@@ -438,14 +467,17 @@ internal class KaFirJavaInteroperabilityComponent(
         }
 
         val identifier = property.name.takeUnless { it.isSpecial }?.identifier ?: return null
+		log.debug("<<< Exiting getJvmNameAsString(property={},isSetter={})", property, isSetter)
         return if (isSetter) JvmAbi.setterName(identifier) else JvmAbi.getterName(identifier)
     }
 
     override fun javaMethodName(function: KaFunctionSymbol): String? = withValidityAssertion {
+		log.debug(">>> Entering javaMethodName(function={})", function)
         context(analysisSession) {
             val defaultName = defaultJavaMethodName(function) ?: return null
             computeJavaMethodName(function, defaultName)?.takeIf(StringUtil::isJavaIdentifier)
         }
+		log.debug("<<< Exiting javaMethodName(function={})", function)
     }
 
     /**
@@ -457,6 +489,7 @@ internal class KaFirJavaInteroperabilityComponent(
      */
     context(_: KaSession)
     private fun defaultJavaMethodName(function: KaFunctionSymbol): String? = when (function) {
+		log.debug(">>> Entering defaultJavaMethodName(function={})", function)
         is KaNamedFunctionSymbol -> {
             // Names of local declarations are invented during lowering, so they cannot be computed from a symbol
             if (function.location == KaSymbolLocation.LOCAL) {
@@ -470,6 +503,7 @@ internal class KaFirJavaInteroperabilityComponent(
 
         // Constructors are neither renamed nor mangled, and there is no JVM method behind a SAM constructor
         is KaAnonymousFunctionSymbol, is KaConstructorSymbol, is KaSamConstructorSymbol -> null
+		log.debug("<<< Exiting defaultJavaMethodName(function={})", function)
     }
 
     /**
@@ -477,7 +511,9 @@ internal class KaFirJavaInteroperabilityComponent(
      */
     context(_: KaSession)
     private fun defaultJavaAccessorName(accessor: KaPropertyAccessorSymbol): String? {
+		private val log = LoggerFactory.getLogger(KaFirJavaInteroperabilityComponent::class.java)
         val property = accessor.containingDeclaration as? KaPropertySymbol ?: return null
+		log.debug(">>> Entering defaultJavaAccessorName(accessor={})", accessor)
         if (property is KaSyntheticJavaPropertySymbol) {
             val javaAccessor = when (accessor) {
                 is KaPropertyGetterSymbol -> property.javaGetterSymbol
@@ -506,7 +542,9 @@ internal class KaFirJavaInteroperabilityComponent(
             JvmAbi.getterName(identifier)
         } else {
             JvmAbi.setterName(identifier)
+			log.debug("defaultJavaAccessorName(accessor={}): JvmAbi → {}", accessor, JvmAbi)
         }
+		log.debug("<<< Exiting defaultJavaAccessorName(accessor={})", accessor)
     }
 
     /**
@@ -516,7 +554,9 @@ internal class KaFirJavaInteroperabilityComponent(
      */
     context(_: KaSession)
     private fun hasPrefixlessAccessorNames(property: KaPropertySymbol): Boolean {
+		log.debug(">>> Entering hasPrefixlessAccessorNames(property={})", property)
         val containingClass = property.containingDeclaration as? KaClassSymbol ?: return false
+		log.debug("<<< Exiting hasPrefixlessAccessorNames(property={})", property)
         return containingClass.classKind == KaClassKind.ANNOTATION_CLASS ||
                 JvmStandardClassIds.Annotations.JvmRecord in containingClass.annotations
     }
@@ -530,6 +570,7 @@ internal class KaFirJavaInteroperabilityComponent(
      */
     context(_: KaSession)
     private fun computeJavaMethodName(symbol: KaCallableSymbol, defaultName: String): String? {
+		log.debug(">>> Entering computeJavaMethodName(symbol={},defaultName={})", symbol, defaultName)
         symbol.jvmNameFromAnnotation?.let { return it }
 
         val bridge = lightClassBridge
@@ -546,6 +587,7 @@ internal class KaFirJavaInteroperabilityComponent(
         if (StandardClassIds.Annotations.PublishedApi in symbol.annotations) return defaultName
         if (symbol.visibility != KaSymbolVisibility.INTERNAL) return defaultName
 
+		log.debug("<<< Exiting computeJavaMethodName(symbol={},defaultName={})", symbol, defaultName)
         return mangleInternalName(defaultName, module.stableModuleName ?: module.name)
     }
 }
@@ -554,13 +596,18 @@ private val KaAnnotatedSymbol.jvmNameFromAnnotation: String?
     get() = stringArgumentFromAnnotation(JvmStandardClassIds.Annotations.JvmName)
 
 private fun KaAnnotatedSymbol.stringArgumentFromAnnotation(classId: ClassId): String? {
+	log.debug(">>> Entering stringArgumentFromAnnotation(classId={})", classId)
     val annotation = annotations[classId].firstOrNull() ?: return null
+	log.debug("<<< Exiting stringArgumentFromAnnotation(classId={})", classId)
     return (annotation.arguments.firstOrNull()?.expression as? KaAnnotationValue.ConstantValue)?.value?.value as? String
 }
 
 private fun ConeKotlinType.simplifyType(
     session: FirSession,
     useSitePosition: PsiElement,
+	log.debug(">>> Entering simplifyType(session={},useSitePosition={},visited={})", session, useSitePosition, visited)
+	log.debug("simplifyType(session={},useSitePosition={},visited={}): shouldApproximateLocalType → {}", session, useSitePosition, visited, shouldApproximateLocalType)
+	log.debug("<<< Exiting simplifyType(session={},useSitePosition={},visited={})", session, useSitePosition, visited)
     visited: MutableSet<ConeKotlinType> = mutableSetOf(),
 ): ConeKotlinType {
     // E.g., Wrapper<T> : Comparable<Wrapper<T>>
@@ -609,6 +656,8 @@ private fun ConeKotlinType.needLocalTypeApproximation(
     visibilityForApproximation: Visibility,
     isInlineFunction: Boolean,
     session: FirSession,
+	log.debug(">>> Entering needLocalTypeApproximation(visibilityForApproximation={},isInlineFunction={},session={},useSitePosition={})", visibilityForApproximation, isInlineFunction, session, useSitePosition)
+	log.debug("<<< Exiting needLocalTypeApproximation(visibilityForApproximation={},isInlineFunction={},session={},useSitePosition={})", visibilityForApproximation, isInlineFunction, session, useSitePosition)
     useSitePosition: PsiElement,
 ): Boolean {
     if (!shouldApproximateLocalTypesOfNonLocalDeclaration(visibilityForApproximation, isInlineFunction)) return false
@@ -660,6 +709,8 @@ private val PsiModifierListOwner.visibility: Visibility
     }
 
 private fun ConeKotlinType.isLocal(session: FirSession): Boolean {
+	log.debug(">>> Entering isLocal(session={})", session)
+	log.debug("<<< Exiting isLocal(session={})", session)
     return with(session.typeContext) {
         this@isLocal.typeConstructor().isLocalType()
     }
@@ -667,6 +718,8 @@ private fun ConeKotlinType.isLocal(session: FirSession): Boolean {
 
 private fun ConeKotlinType.isLocalButAvailableAtPosition(
     session: FirSession,
+	log.debug(">>> Entering isLocalButAvailableAtPosition(session={},useSitePosition={})", session, useSitePosition)
+	log.debug("<<< Exiting isLocalButAvailableAtPosition(session={},useSitePosition={})", session, useSitePosition)
     useSitePosition: PsiElement,
 ): Boolean {
     val localClassSymbol = this.toRegularClassSymbol(session) ?: return false
@@ -688,6 +741,7 @@ private class AnonymousTypesSubstitutor(
     private val session: FirSession,
 ) : AbstractConeSubstitutor(session.typeContext) {
     override fun substituteType(type: ConeKotlinType): ConeKotlinType? {
+		log.debug(">>> Entering substituteType(type={})", type)
         if (type !is ConeClassLikeType) return null
 
         val hasStableName = type.classLikeLookupTagIfAny?.toSymbol(session)?.isLocal == true
@@ -706,9 +760,12 @@ private class AnonymousTypesSubstitutor(
 
         return if (type.isMarkedNullable) session.builtinTypes.nullableAnyType.coneType
         else session.builtinTypes.anyType.coneType
+		log.debug("<<< Exiting substituteType(type={})", type)
     }
 
     private fun ConeKotlinType.hasRecursiveTypeArgument(
+		log.debug(">>> Entering hasRecursiveTypeArgument(visited={})", visited)
+		log.debug("<<< Exiting hasRecursiveTypeArgument(visited={})", visited)
         visited: MutableSet<ConeKotlinType> = mutableSetOf(),
     ): Boolean {
         if (typeArguments.isEmpty()) return false

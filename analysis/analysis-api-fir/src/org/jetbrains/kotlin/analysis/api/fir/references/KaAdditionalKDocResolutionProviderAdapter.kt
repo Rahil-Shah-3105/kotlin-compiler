@@ -10,18 +10,22 @@ import org.jetbrains.kotlin.analysis.api.symbols.KaAdditionalKDocResolutionProvi
 import org.jetbrains.kotlin.analysis.api.symbols.KaSymbol
 import org.jetbrains.kotlin.name.FqName
 import org.jetbrains.kotlin.psi.KtElement
+import org.slf4j.LoggerFactory
 
 /**
  * Adapter class to convert legacy [AdditionalKDocResolutionProvider][org.jetbrains.kotlin.analysis.api.symbols.AdditionalKDocResolutionProvider]
  * to [KaAdditionalKDocResolutionProvider].
  */
 internal class KaAdditionalKDocResolutionProviderAdapter : KaAdditionalKDocResolutionProvider {
+	private val log = LoggerFactory.getLogger(KaAdditionalKDocResolutionProviderAdapter::class.java)
     override fun resolveKdocFqName(
         analysisSession: KaSession,
         fqName: FqName,
         contextElement: KtElement,
     ): Collection<KaSymbol> {
+		log.debug(">>> Entering resolveKdocFqName(analysisSession={},fqName={},contextElement={})", analysisSession, fqName, contextElement)
         @Suppress("DEPRECATION")
+		log.debug("<<< Exiting resolveKdocFqName(analysisSession={},fqName={},contextElement={})", analysisSession, fqName, contextElement)
         return org.jetbrains.kotlin.analysis.api.symbols.AdditionalKDocResolutionProvider.resolveKdocFqName(
             analysisSession = analysisSession,
             fqName = fqName,
